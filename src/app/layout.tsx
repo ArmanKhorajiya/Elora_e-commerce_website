@@ -3,6 +3,7 @@ import { WishlistProvider } from "@/content/WishlistContext";
 import { CartProvider } from "@/content/CartContext";
 import Navbar from "@/components/layout/Navbar";
 import "./globals.css";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Product Management",
@@ -17,12 +18,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <WishlistProvider>
-          <CartProvider>
-            <Navbar />
-            {children}
-          </CartProvider>
-        </WishlistProvider>
+        <Suspense fallback={null}>
+          <WishlistProvider>
+            <CartProvider>
+              <Navbar />
+              {children}
+            </CartProvider>
+          </WishlistProvider>
+        </Suspense>
       </body>
     </html>
   );
