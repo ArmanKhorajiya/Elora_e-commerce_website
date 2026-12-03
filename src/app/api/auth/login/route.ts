@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const token = await signToken(user._id.toString());
+    const token = await signToken(user._id.toString(), user.role);
 
     const response = NextResponse.json(
       {

@@ -6,13 +6,15 @@ export async function proxy(request: NextRequest) {
 
   const token = request.cookies.get("auth-token")?.value;
 
-  const isProtectedRoute =
-    pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
+  const isDashboardRoute =
+    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
 
   const isAuthPage = pathname === "/login" || pathname === "/signup";
 
   // Protect dashboard and admin routes
-  if (isProtectedRoute) {
+  if (isDashboardRoute || isAdminRoute) {
     if (!token) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
@@ -26,6 +28,11 @@ export async function proxy(request: NextRequest) {
 
       return response;
     }
+
+    // Only admins can access admin routes
+    if (isAdminRoute && payload.role !== "admin") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
   }
 
   // Redirect authenticated users away from login/signup
@@ -33,8 +40,15 @@ export async function proxy(request: NextRequest) {
     const payload = await verifyToken(token);
 
     if (payload) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      const destination = payload.role === "admin" ? "/admin" : "/dashboard";
+
+      return NextResponse.redirect(new URL(destination, request.url));
     }
+
+    const response = NextResponse.next();
+    response.cookies.delete("auth-token");
+
+    return response;
   }
 
   return NextResponse.next();
