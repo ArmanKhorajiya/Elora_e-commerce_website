@@ -112,14 +112,26 @@ export async function POST(request: NextRequest) {
           }
         }
 
+        const userId = new mongoose.Types.ObjectId(auth.user.id);
+
         const [order] = await Order.create(
           [
             {
-              user: new mongoose.Types.ObjectId(auth.user.id),
+              user: userId,
               items: orderItems,
               shippingAddress,
               totalAmount: Math.round(totalAmount * 100) / 100,
               status: "pending",
+
+              // Record the initial order status.
+              statusHistory: [
+                {
+                  status: "pending",
+                  changedBy: userId,
+                  role: "user",
+                  changedAt: new Date(),
+                },
+              ],
             },
           ],
           { session },

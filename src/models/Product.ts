@@ -13,6 +13,8 @@ export interface IProduct {
   stock: number;
   tags: string[];
   isActive: boolean;
+  rating: number;
+  numReviews: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -100,6 +102,19 @@ const productSchema = new Schema<IProduct>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    rating: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+
+    numReviews: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
   },
   {

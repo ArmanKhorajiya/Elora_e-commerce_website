@@ -10,11 +10,28 @@ interface ProductDetailsClientProps {
   id: string;
 }
 
+interface ProductReview {
+  _id: string;
+  user:
+    | {
+        name?: string;
+        email?: string;
+      }
+    | string
+    | null;
+  rating: number;
+  comment: string;
+  isVerifiedPurchase: boolean;
+  createdAt: string;
+}
+
 export default function ProductDetailsClient({
   id,
 }: ProductDetailsClientProps) {
   const [product, setProduct] = useState<Product | null>(null);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
   const [error, setError] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -32,6 +49,7 @@ export default function ProductDetailsClient({
 
         const response = await fetch(`/api/products/${id}`, {
           signal: controller.signal,
+          cache: "no-store",
         });
 
         if (!response.ok) {
@@ -63,6 +81,49 @@ export default function ProductDetailsClient({
     }
 
     fetchProduct();
+
+    return () => {
+      controller.abort();
+    };
+  }, [id]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchReviews() {
+      try {
+        setReviewsLoading(true);
+
+        const response = await fetch(`/api/products/${id}/reviews`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load customer reviews");
+        }
+
+        const data = await response.json();
+
+        if (!controller.signal.aborted) {
+          setReviews(data.reviews || []);
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return;
+        }
+
+        if (!controller.signal.aborted) {
+          setReviews([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setReviewsLoading(false);
+        }
+      }
+    }
+
+    fetchReviews();
 
     return () => {
       controller.abort();
@@ -127,6 +188,9 @@ export default function ProductDetailsClient({
       }).format(product.compareAtPrice!)
     : null;
 
+  const averageRating = product.rating ?? 0;
+  const totalReviews = product.numReviews ?? reviews.length;
+
   function handleAddToCart() {
     if (!product) return;
 
@@ -134,6 +198,22 @@ export default function ProductDetailsClient({
 
     addToCart(product, quantity);
     setAddedToCart(true);
+  }
+
+  function getReviewerName(user: ProductReview["user"]) {
+    if (!user) return "Customer";
+
+    if (typeof user === "string") return user;
+
+    return user.name || user.email || "Customer";
+  }
+
+  function formatReviewDate(date: string) {
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   }
 
   return (
@@ -183,6 +263,27 @@ export default function ProductDetailsClient({
             {product.brand && (
               <p className="mt-3 text-gray-400">Brand: {product.brand}</p>
             )}
+
+            {/* Product rating */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="text-lg tracking-wide text-yellow-400">
+                {"★".repeat(Math.round(averageRating))}
+                <span className="text-gray-600">
+                  {"★".repeat(5 - Math.round(averageRating))}
+                </span>
+              </span>
+
+              <span className="text-sm font-medium">
+                {averageRating.toFixed(1)} / 5
+              </span>
+
+              <a
+                href="#customer-reviews"
+                className="text-sm text-gray-400 underline underline-offset-4 hover:text-white"
+              >
+                ({totalReviews} reviews)
+              </a>
+            </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <span className="text-3xl font-bold">{formattedPrice}</span>
@@ -292,6 +393,98 @@ export default function ProductDetailsClient({
             )}
           </div>
         </div>
+
+        {/* Customer reviews */}
+        <section
+          id="customer-reviews"
+          className="mt-16 border-t border-gray-700 pt-10"
+        >
+          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-2xl font-bold">Customer Reviews</h2>
+              <p className="mt-2 text-sm text-gray-400">
+                Feedback from customers who purchased this product.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-gray-700 bg-gray-800 px-5 py-3">
+              <p className="text-2xl font-bold text-yellow-400">
+                ★ {averageRating.toFixed(1)}
+              </p>
+              <p className="text-xs text-gray-400">
+                Based on {totalReviews} reviews
+              </p>
+            </div>
+          </div>
+
+          {reviewsLoading ? (
+            <div className="rounded-xl border border-gray-700 bg-gray-800 p-6 text-center text-gray-400">
+              Loading customer reviews...
+            </div>
+          ) : reviews.length === 0 ? (
+            <div className="rounded-xl border border-gray-700 bg-gray-800 p-8 text-center">
+              <p className="text-gray-300">No reviews yet.</p>
+              <p className="mt-2 text-sm text-gray-500">
+                Be the first customer to share your experience after purchasing
+                this product.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {reviews.map((review) => (
+                <article
+                  key={review._id}
+                  className="rounded-xl border border-gray-700 bg-gray-800 p-5 sm:p-6"
+                >
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div>
+                      <p className="font-semibold">
+                        {getReviewerName(review.user)}
+                      </p>
+
+                      <p className="mt-1 text-xs text-gray-500">
+                        {formatReviewDate(review.createdAt)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="tracking-wide text-yellow-400">
+                        {"★".repeat(Math.max(0, Math.min(5, review.rating)))}
+                        <span className="text-gray-600">
+                          {"★".repeat(
+                            5 - Math.max(0, Math.min(5, review.rating)),
+                          )}
+                        </span>
+                      </span>
+
+                      {review.isVerifiedPurchase && (
+                        <span className="rounded-full bg-green-500/10 px-3 py-1 text-xs font-medium text-green-400">
+                          Verified Purchase
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-gray-300">
+                    {review.comment}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <p className="mt-6 text-sm text-gray-500">
+            Have you purchased this product? You can submit your review from
+            your delivered order in{" "}
+            <Link
+              href="/orders"
+              className="font-medium text-white underline underline-offset-4 hover:text-gray-300"
+            >
+              My Orders
+            </Link>
+            .
+          </p>
+        </section>
       </div>
     </main>
   );

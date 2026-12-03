@@ -1,8 +1,11 @@
 import { Suspense } from "react";
-
 import ProductDetailsRoute from "./ProductDetailsRoute";
 
-export default function ProductPage() {
+type ProductPageProps = {
+  params: Promise<{ id: string }>;
+};
+
+export default function ProductPage({ params }: ProductPageProps) {
   return (
     <Suspense
       fallback={
@@ -24,7 +27,7 @@ export default function ProductPage() {
         </main>
       }
     >
-      <ProductDetailsRoute />
+      <ProductDetailsRoute params={params} />
     </Suspense>
   );
 }

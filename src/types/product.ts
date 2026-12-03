@@ -12,6 +12,8 @@ export interface Product {
   stock: number;
   tags: string[];
   isActive: boolean;
+  rating: number;
+  numReviews: number;
   createdAt: string;
   updatedAt: string;
 }

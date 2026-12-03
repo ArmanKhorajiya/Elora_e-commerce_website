@@ -1,15 +1,18 @@
-// app/dashboard/page.tsx
 import { redirect } from "next/navigation";
-import { getAuthenticatedUserId } from "@/lib/auth/get-user";
+import { getCurrentUser } from "@/lib/auth/get-user";
 
 export const instant = false;
 
 export default async function DashboardPage() {
-  const userId = await getAuthenticatedUserId();
+  const user = await getCurrentUser();
 
-  if (!userId) {
+  if (!user) {
     redirect("/login");
   }
 
-  return <h1>Dashboard</h1>;
+  if (user.role === "admin") {
+    redirect("/admin");
+  }
+
+  redirect("/products");
 }

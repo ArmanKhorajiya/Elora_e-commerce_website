@@ -12,15 +12,30 @@ const allowedStatuses: OrderStatus[] = [
   "shipped",
   "delivered",
   "cancelled",
+  "rejected",
+  "return_requested",
+  "returned",
+  "return_rejected",
 ];
 
 const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["confirmed", "cancelled"],
-  confirmed: ["shipped", "cancelled"],
+  pending: ["confirmed", "rejected", "cancelled"],
+  confirmed: ["shipped", "rejected", "cancelled"],
   shipped: ["delivered"],
   delivered: [],
   cancelled: [],
+  rejected: [],
+  return_requested: ["returned", "return_rejected"],
+  returned: [],
+  return_rejected: [],
 };
+
+const statusesRequiringReason: OrderStatus[] = [
+  "cancelled",
+  "rejected",
+  "returned",
+  "return_rejected",
+];
 
 export async function PATCH(
   request: NextRequest,
@@ -74,6 +89,27 @@ export async function PATCH(
 
   const status = newStatus as OrderStatus;
 
+  const reason =
+    "reason" in body && typeof body.reason === "string"
+      ? body.reason.trim()
+      : "";
+
+  if (statusesRequiringReason.includes(status)) {
+    if (reason.length < 3 || reason.length > 500) {
+      return NextResponse.json(
+        {
+          message: "Please provide a reason between 3 and 500 characters",
+        },
+        { status: 400 },
+      );
+    }
+  } else if (reason.length > 500) {
+    return NextResponse.json(
+      { message: "Reason cannot exceed 500 characters" },
+      { status: 400 },
+    );
+  }
+
   try {
     await connectDB();
 
@@ -97,21 +133,43 @@ export async function PATCH(
           );
         }
 
-        // Restore product stock when an order is cancelled
-        // before it has been shipped.
-        if (status === "cancelled") {
+        // Restore stock when an order is cancelled or rejected.
+        if (status === "cancelled" || status === "rejected") {
           for (const item of order.items) {
             await Product.updateOne(
               { _id: item.product },
-              {
-                $inc: { stock: item.quantity },
-              },
+              { $inc: { stock: item.quantity } },
+              { session },
+            );
+          }
+        }
+
+        // Restore stock when a return is approved.
+        if (status === "returned") {
+          for (const item of order.items) {
+            await Product.updateOne(
+              { _id: item.product },
+              { $inc: { stock: item.quantity } },
               { session },
             );
           }
         }
 
         order.status = status;
+
+        if (status === "delivered") {
+          order.deliveredAt = new Date();
+        }
+
+        // Record who changed the status and the reason, if provided.
+        order.statusHistory.push({
+          status,
+          changedBy: new mongoose.Types.ObjectId(auth.user.id),
+          role: "admin",
+          ...(reason ? { note: reason } : {}),
+          changedAt: new Date(),
+        });
+
         await order.save({ session });
 
         updatedOrder = order;

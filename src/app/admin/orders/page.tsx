@@ -7,7 +7,11 @@ type OrderStatus =
   | "confirmed"
   | "shipped"
   | "delivered"
-  | "cancelled";
+  | "cancelled"
+  | "rejected"
+  | "return_requested"
+  | "returned"
+  | "return_rejected";
 
 interface OrderItem {
   name: string;
@@ -30,13 +34,61 @@ interface Order {
   createdAt: string;
 }
 
-const statuses: OrderStatus[] = [
-  "pending",
-  "confirmed",
-  "shipped",
-  "delivered",
+const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
+  pending: ["confirmed", "rejected", "cancelled"],
+  confirmed: ["shipped", "rejected", "cancelled"],
+  shipped: ["delivered"],
+  delivered: [],
+  cancelled: [],
+  rejected: [],
+  return_requested: ["returned", "return_rejected"],
+  returned: [],
+  return_rejected: [],
+};
+
+const statusesRequiringReason: OrderStatus[] = [
   "cancelled",
+  "rejected",
+  "returned",
+  "return_rejected",
 ];
+
+const statusLabels: Record<OrderStatus, string> = {
+  pending: "Pending",
+  confirmed: "Confirmed",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  rejected: "Rejected",
+  return_requested: "Return Requested",
+  returned: "Returned",
+  return_rejected: "Return Rejected",
+};
+
+function getStatusStyle(status: OrderStatus) {
+  switch (status) {
+    case "delivered":
+    case "returned":
+      return "bg-green-500/10 text-green-400";
+
+    case "cancelled":
+    case "rejected":
+    case "return_rejected":
+      return "bg-red-500/10 text-red-400";
+
+    case "shipped":
+      return "bg-blue-500/10 text-blue-400";
+
+    case "confirmed":
+      return "bg-purple-500/10 text-purple-400";
+
+    case "return_requested":
+      return "bg-orange-500/10 text-orange-400";
+
+    default:
+      return "bg-yellow-500/10 text-yellow-400";
+  }
+}
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -73,6 +125,23 @@ export default function AdminOrdersPage() {
   }, [fetchOrders]);
 
   async function updateStatus(orderId: string, newStatus: OrderStatus) {
+    let reason = "";
+
+    if (statusesRequiringReason.includes(newStatus)) {
+      const enteredReason = window.prompt(
+        `Enter the reason for ${statusLabels[newStatus]} (3–500 characters):`,
+      );
+
+      if (enteredReason === null) return;
+
+      reason = enteredReason.trim();
+
+      if (reason.length < 3 || reason.length > 500) {
+        setError("Please provide a reason between 3 and 500 characters.");
+        return;
+      }
+    }
+
     try {
       setUpdatingId(orderId);
       setError("");
@@ -85,6 +154,7 @@ export default function AdminOrdersPage() {
         },
         body: JSON.stringify({
           status: newStatus,
+          ...(reason ? { reason } : {}),
         }),
       });
 
@@ -94,13 +164,10 @@ export default function AdminOrdersPage() {
         throw new Error(data.message || "Status update failed");
       }
 
-      setOrders((previousOrders) =>
-        previousOrders.map((order) =>
-          order._id === orderId ? { ...order, status: newStatus } : order,
-        ),
-      );
-
       setMessage("Order status updated successfully.");
+
+      // Fetch the updated order and its latest status history.
+      await fetchOrders();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -124,10 +191,6 @@ export default function AdminOrdersPage() {
     });
   }
 
-  function formatStatus(status: OrderStatus) {
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  }
-
   return (
     <main className="min-h-screen bg-black px-4 py-10 text-white sm:px-8">
       <div className="mx-auto max-w-7xl">
@@ -141,7 +204,7 @@ export default function AdminOrdersPage() {
 
           <button
             onClick={fetchOrders}
-            disabled={loading}
+            disabled={loading || updatingId !== null}
             className="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium transition hover:bg-gray-800 disabled:opacity-50"
           >
             {loading ? "Loading..." : "Refresh Orders"}
@@ -170,88 +233,115 @@ export default function AdminOrdersPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            {orders.map((order) => (
-              <section
-                key={order._id}
-                className="rounded-xl border border-gray-800 bg-gray-900 p-5 sm:p-6"
-              >
-                <div className="flex flex-col justify-between gap-4 border-b border-gray-800 pb-5 sm:flex-row sm:items-start">
-                  <div>
-                    <p className="text-sm text-gray-400">Order ID</p>
-                    <p className="mt-1 break-all font-mono text-sm">
-                      {order._id}
-                    </p>
+            {orders.map((order) => {
+              const nextStatuses = allowedTransitions[order.status];
+              const isUpdating = updatingId === order._id;
 
-                    <p className="mt-3 text-sm text-gray-400">Customer</p>
-                    <p className="mt-1 font-medium">{getCustomer(order)}</p>
+              return (
+                <section
+                  key={order._id}
+                  className="rounded-xl border border-gray-800 bg-gray-900 p-5 sm:p-6"
+                >
+                  <div className="flex flex-col justify-between gap-4 border-b border-gray-800 pb-5 sm:flex-row sm:items-start">
+                    <div>
+                      <p className="text-sm text-gray-400">Order ID</p>
+                      <p className="mt-1 break-all font-mono text-sm">
+                        {order._id}
+                      </p>
 
-                    <p className="mt-2 text-sm text-gray-400">
-                      {formatDate(order.createdAt)}
-                    </p>
-                  </div>
+                      <p className="mt-3 text-sm text-gray-400">Customer</p>
+                      <p className="mt-1 font-medium">{getCustomer(order)}</p>
 
-                  <div className="flex flex-col gap-2 sm:items-end">
-                    <span className="text-sm text-gray-400">
-                      Current status:{" "}
-                      <span className="font-semibold text-white">
-                        {formatStatus(order.status)}
-                      </span>
-                    </span>
-
-                    <label className="text-sm text-gray-400">
-                      Update status
-                    </label>
-
-                    <select
-                      value={order.status}
-                      disabled={updatingId === order._id}
-                      onChange={(event) =>
-                        updateStatus(
-                          order._id,
-                          event.target.value as OrderStatus,
-                        )
-                      }
-                      className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white outline-none focus:border-white disabled:opacity-50"
-                    >
-                      {statuses.map((status) => (
-                        <option key={status} value={status}>
-                          {formatStatus(status)}
-                        </option>
-                      ))}
-                    </select>
-
-                    {updatingId === order._id && (
-                      <p className="text-xs text-gray-400">Updating...</p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-3 py-5">
-                  {order.items.map((item, index) => (
-                    <div
-                      key={`${order._id}-${index}`}
-                      className="flex justify-between gap-4 text-sm"
-                    >
-                      <div>
-                        <p className="font-medium">{item.name}</p>
-                        <p className="mt-1 text-gray-400">
-                          ₹{item.price.toFixed(2)} × {item.quantity}
-                        </p>
-                      </div>
-
-                      <p className="shrink-0">
-                        ₹{(item.price * item.quantity).toFixed(2)}
+                      <p className="mt-2 text-sm text-gray-400">
+                        {formatDate(order.createdAt)}
                       </p>
                     </div>
-                  ))}
-                </div>
 
-                <div className="flex justify-between border-t border-gray-800 pt-4 text-lg font-semibold">
-                  <span>Order Total</span>
-                  <span>₹{order.totalAmount.toFixed(2)}</span>
-                </div>
-              </section>
-            ))}
+                    <div className="flex flex-col gap-2 sm:items-end">
+                      <span className="text-sm text-gray-400">
+                        Current status:
+                      </span>
+
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
+                          order.status,
+                        )}`}
+                      >
+                        {statusLabels[order.status]}
+                      </span>
+
+                      <label
+                        htmlFor={`status-${order._id}`}
+                        className="mt-2 text-sm text-gray-400"
+                      >
+                        Update status
+                      </label>
+
+                      <select
+                        id={`status-${order._id}`}
+                        value={order.status}
+                        disabled={isUpdating || nextStatuses.length === 0}
+                        onChange={(event) =>
+                          updateStatus(
+                            order._id,
+                            event.target.value as OrderStatus,
+                          )
+                        }
+                        className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white outline-none focus:border-white disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <option value={order.status}>
+                          {statusLabels[order.status]}
+                        </option>
+
+                        {nextStatuses.map((status) => (
+                          <option key={status} value={status}>
+                            {statusLabels[status]}
+                            {statusesRequiringReason.includes(status)
+                              ? " (Reason required)"
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+
+                      {isUpdating && (
+                        <p className="text-xs text-gray-400">Updating...</p>
+                      )}
+
+                      {nextStatuses.length === 0 && (
+                        <p className="text-xs text-gray-500">
+                          No further status changes available.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 py-5">
+                    {order.items.map((item, index) => (
+                      <div
+                        key={`${order._id}-${index}`}
+                        className="flex justify-between gap-4 text-sm"
+                      >
+                        <div>
+                          <p className="font-medium">{item.name}</p>
+                          <p className="mt-1 text-gray-400">
+                            ₹{item.price.toFixed(2)} × {item.quantity}
+                          </p>
+                        </div>
+
+                        <p className="shrink-0">
+                          ₹{(item.price * item.quantity).toFixed(2)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-between border-t border-gray-800 pt-4 text-lg font-semibold">
+                    <span>Order Total</span>
+                    <span>₹{order.totalAmount.toFixed(2)}</span>
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
       </div>
