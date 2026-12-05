@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 
 import connectDB from "@/lib/mongodb";
@@ -5,7 +6,8 @@ import { authenticateApiRequest } from "@/lib/auth/api-auth";
 import User from "@/models/User";
 
 export async function GET(request: NextRequest) {
-  // Verify the request is authenticated
+  await connection();
+
   const auth = await authenticateApiRequest(request);
 
   if (auth.response) {

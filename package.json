@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.18",
     "mongoose": "^9.12.3",

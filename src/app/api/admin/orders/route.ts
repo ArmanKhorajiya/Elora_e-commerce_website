@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 
 import connectDB from "@/lib/mongodb";
@@ -13,13 +14,14 @@ const allowedStatuses = [
 ] as const;
 
 export async function GET(request: NextRequest) {
+  await connection();
+
   const auth = await authenticateApiRequest(request);
 
   if ("response" in auth) {
     return auth.response;
   }
 
-  // Only admins can view all customer orders.
   if (auth.user.role !== "admin") {
     return NextResponse.json(
       { message: "Admin access required" },
@@ -40,7 +42,6 @@ export async function GET(request: NextRequest) {
     );
 
     const skip = (page - 1) * limit;
-
     const status = searchParams.get("status");
 
     if (

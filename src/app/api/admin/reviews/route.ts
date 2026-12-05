@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 
 import connectDB from "@/lib/mongodb";
@@ -5,6 +6,8 @@ import Review from "@/models/Review";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
 
 export async function GET(request: NextRequest) {
+  await connection();
+
   const auth = await authenticateApiRequest(request);
 
   if ("response" in auth) {
