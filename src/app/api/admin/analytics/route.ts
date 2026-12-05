@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 
 import connectDB from "@/lib/mongodb";
@@ -45,6 +46,10 @@ function getStartDate(period: Period): Date {
 }
 
 export async function GET(request: NextRequest) {
+  // Ensure request-specific work happens at request time.
+  // Keep this outside try/catch so Next.js can handle prerendering signals.
+  await connection();
+
   try {
     const auth = await authenticateApiRequest(request);
 
