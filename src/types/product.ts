@@ -7,7 +7,9 @@ export interface Product {
   compareAtPrice?: number;
   images: string[];
   category: string;
+  subCategory?: string;
   brand?: string;
+  variants: string[];
   sku: string;
   stock: number;
   tags: string[];

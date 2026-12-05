@@ -8,7 +8,9 @@ export interface IProduct {
   compareAtPrice?: number;
   images: string[];
   category: string;
+  subCategory?: string;
   brand?: string;
+  variants: string[];
   sku: string;
   stock: number;
   tags: string[];
@@ -68,11 +70,30 @@ const productSchema = new Schema<IProduct>(
       type: String,
       required: [true, "Product category is required"],
       trim: true,
+      index: true,
+    },
+
+    subCategory: {
+      type: String,
+      trim: true,
+      default: "",
+      index: true,
     },
 
     brand: {
       type: String,
       trim: true,
+      index: true,
+    },
+
+    variants: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (variants: string[]) =>
+          variants.every((variant) => variant.trim().length > 0),
+        message: "Product variants cannot contain empty values",
+      },
     },
 
     sku: {
@@ -122,8 +143,9 @@ const productSchema = new Schema<IProduct>(
   },
 );
 
-productSchema.index({ category: 1 });
 productSchema.index({ name: "text", description: "text" });
+productSchema.index({ category: 1, subCategory: 1 });
+productSchema.index({ brand: 1 });
 
 const Product: Model<IProduct> =
   mongoose.models.Product || mongoose.model<IProduct>("Product", productSchema);
