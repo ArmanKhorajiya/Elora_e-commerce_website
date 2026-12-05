@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Product } from "@/types/product";
 
+import {
+  createProductAction,
+  updateProductAction,
+  deactivateProductAction,
+} from "@/actions/product.actions";
+
 type ProductForm = {
   name: string;
   slug: string;
@@ -189,45 +195,27 @@ export default function AdminProductsPage() {
         payload.isActive = true;
       }
 
-      const url = editingProduct
-        ? `/api/products/${editingProduct._id}`
-        : "/api/products";
+      const result = editingProduct
+        ? await updateProductAction(editingProduct._id, payload)
+        : await createProductAction(payload);
 
-      const response = await fetch(url, {
-        method: editingProduct ? "PATCH" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        const validationErrors = data.errors
-          ? Object.entries(data.errors)
+      if (!result.success) {
+        const validationErrors = result.fieldErrors
+          ? Object.entries(result.fieldErrors)
               .flatMap(([field, messages]) =>
-                Array.isArray(messages)
-                  ? messages.map((item) => `${field}: ${item}`)
-                  : [],
+                messages.map((item) => `${field}: ${item}`),
               )
               .join(", ")
           : "";
 
-        throw new Error(
-          validationErrors || data.message || "Failed to save product",
-        );
+        throw new Error(validationErrors || result.message);
       }
 
       setShowForm(false);
       setEditingProduct(null);
       setForm(emptyForm);
 
-      setMessage(
-        editingProduct
-          ? "Product updated successfully."
-          : "Product created successfully.",
-      );
+      setMessage(result.message);
 
       await fetchProducts();
     } catch (err) {
@@ -249,17 +237,13 @@ export default function AdminProductsPage() {
       setError("");
       setMessage("");
 
-      const response = await fetch(`/api/products/${product._id}`, {
-        method: "DELETE",
-      });
+      const result = await deactivateProductAction(product._id);
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to delete product");
+      if (!result.success) {
+        throw new Error(result.message);
       }
 
-      setMessage("Product deactivated successfully.");
+      setMessage(result.message);
       await fetchProducts();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -290,7 +274,6 @@ export default function AdminProductsPage() {
   return (
     <main className="min-h-screen bg-black px-4 py-10 text-white sm:px-8">
       <div className="mx-auto max-w-7xl">
-        {/* Header */}
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-3xl font-bold">Admin Products</h1>
@@ -307,7 +290,6 @@ export default function AdminProductsPage() {
           </button>
         </div>
 
-        {/* Messages */}
         {error && (
           <div className="mb-6 rounded-lg border border-red-800 bg-red-950/40 p-4 text-red-300">
             {error}
@@ -320,7 +302,6 @@ export default function AdminProductsPage() {
           </div>
         )}
 
-        {/* Product Summary and Search */}
         <section className="mb-6 rounded-xl border border-gray-800 bg-gray-900 p-5">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
@@ -350,7 +331,6 @@ export default function AdminProductsPage() {
           </div>
         </section>
 
-        {/* Products Table */}
         <section className="overflow-hidden rounded-xl border border-gray-800 bg-gray-900">
           <div className="flex items-center justify-between border-b border-gray-800 p-5">
             <div>
@@ -482,7 +462,6 @@ export default function AdminProductsPage() {
             </div>
           )}
 
-          {/* Pagination */}
           {!loading && totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-gray-800 px-5 py-4">
               <p className="text-sm text-gray-400">
@@ -510,7 +489,6 @@ export default function AdminProductsPage() {
           )}
         </section>
 
-        {/* Add / Edit Product Form */}
         {showForm && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4">
             <div className="my-8 w-full max-w-2xl rounded-2xl border border-gray-700 bg-gray-900 shadow-2xl">
@@ -689,7 +667,7 @@ export default function AdminProductsPage() {
                       updateField("images", event.target.value)
                     }
                     className={inputClass}
-                    placeholder={"Enter image URLs, one per line"}
+                    placeholder="Enter image URLs, one per line"
                   />
                   <p className="mt-1 text-xs text-gray-500">
                     Each image must be a valid URL. Enter one URL per line.
