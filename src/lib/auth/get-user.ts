@@ -1,6 +1,6 @@
-import { cookies } from "next/headers";
 import mongoose from "mongoose";
-import { verifyToken } from "@/lib/auth/jwt";
+
+import { auth } from "@/lib/auth";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 
@@ -11,14 +11,10 @@ export interface CurrentUser {
   role: "user" | "admin";
 }
 
-export async function getAuthenticatedUserId(): Promise<string | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("auth-token")?.value;
+export async function getAuthenticatedUserId() {
+  const session = await auth();
 
-  if (!token) return null;
-
-  const payload = await verifyToken(token);
-  return payload?.userId ?? null;
+  return session?.user?.id ?? null;
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {

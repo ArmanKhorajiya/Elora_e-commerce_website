@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { SessionProvider } from "next-auth/react";
+
 import { WishlistProvider } from "@/content/WishlistContext";
 import { CartProvider } from "@/content/CartContext";
 import Navbar from "@/components/layout/Navbar";
+
 import "./globals.css";
-import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Product Management",
@@ -19,12 +22,14 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <Suspense fallback={null}>
-          <WishlistProvider>
-            <CartProvider>
-              <Navbar />
-              {children}
-            </CartProvider>
-          </WishlistProvider>
+          <SessionProvider>
+            <WishlistProvider>
+              <CartProvider>
+                <Navbar />
+                {children}
+              </CartProvider>
+            </WishlistProvider>
+          </SessionProvider>
         </Suspense>
       </body>
     </html>

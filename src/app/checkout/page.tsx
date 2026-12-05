@@ -1,22 +1,18 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 
 import { useCart } from "@/content/CartContext";
+import { createOrderAction } from "@/actions/order.actions";
+import { createOrderSchema } from "@/lib/validations/order";
 
-interface ShippingAddress {
-  fullName: string;
-  phone: string;
-  address: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-}
+type CheckoutFormData = z.infer<typeof createOrderSchema>;
 
-const initialAddress: ShippingAddress = {
+const initialAddress = {
   fullName: "",
   phone: "",
   address: "",
@@ -26,24 +22,41 @@ const initialAddress: ShippingAddress = {
   country: "India",
 };
 
-export default function CheckoutPage() {
-  const router = useRouter();
+const fields = [
+  { name: "fullName", label: "Full Name" },
+  { name: "phone", label: "Phone Number" },
+  { name: "address", label: "Address" },
+  { name: "city", label: "City" },
+  { name: "state", label: "State" },
+  { name: "postalCode", label: "Postal Code" },
+  { name: "country", label: "Country" },
+] as const;
 
+export default function CheckoutPage() {
   const { cartItems, totalPrice, clearCart } = useCart();
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-
-  const [address, setAddress] = useState<ShippingAddress>(initialAddress);
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [successOrderId, setSuccessOrderId] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    setError: setFieldError,
+    formState: { errors },
+  } = useForm<CheckoutFormData>({
+    resolver: zodResolver(createOrderSchema),
+    defaultValues: {
+      items: [],
+      shippingAddress: initialAddress,
+    },
+  });
 
   useEffect(() => {
     async function checkAuthentication() {
       try {
         const response = await fetch("/api/auth/me");
-
         setIsAuthenticated(response.ok);
       } catch {
         setIsAuthenticated(false);
@@ -53,18 +66,7 @@ export default function CheckoutPage() {
     checkAuthentication();
   }, []);
 
-  function handleAddressChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const { name, value } = event.target;
-
-    setAddress((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-  }
-
-  async function handlePlaceOrder(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
+  async function handlePlaceOrder(data: CheckoutFormData) {
     setError("");
 
     if (!isAuthenticated) {
@@ -80,31 +82,40 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          items: cartItems.map((item) => ({
-            productId: item.product._id,
-            quantity: item.quantity,
-          })),
-          shippingAddress: address,
-        }),
+      const result = await createOrderAction({
+        items: cartItems.map((item) => ({
+          productId: item.product._id,
+          quantity: item.quantity,
+        })),
+        shippingAddress: data.shippingAddress,
       });
 
-      const data = await response.json();
+      if (!result.success) {
+        if (result.fieldErrors?.shippingAddress) {
+          const addressErrors = result.fieldErrors.shippingAddress;
 
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to place order");
+          if (addressErrors.length > 0) {
+            setError(addressErrors.join(", "));
+          } else {
+            setError(result.message);
+          }
+        } else {
+          setError(result.message);
+        }
+
+        return;
+      }
+
+      if (!result.orderId) {
+        throw new Error("Order was created but its ID was not returned.");
       }
 
       clearCart();
-
-      setSuccessOrderId(data.order._id);
+      setSuccessOrderId(result.orderId);
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Something went wrong");
+      setError(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -189,47 +200,48 @@ export default function CheckoutPage() {
         <h1 className="mb-8 text-3xl font-bold">Checkout</h1>
 
         <div className="grid gap-8 lg:grid-cols-3">
-          {/* Shipping address form */}
           <form
-            onSubmit={handlePlaceOrder}
+            onSubmit={handleSubmit(handlePlaceOrder)}
             className="space-y-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6 lg:col-span-2"
           >
             <h2 className="text-xl font-semibold">Shipping Address</h2>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              {(
-                [
-                  ["fullName", "Full Name"],
-                  ["phone", "Phone Number"],
-                  ["address", "Address"],
-                  ["city", "City"],
-                  ["state", "State"],
-                  ["postalCode", "Postal Code"],
-                  ["country", "Country"],
-                ] as const
-              ).map(([name, label]) => (
-                <div
-                  key={name}
-                  className={name === "address" ? "sm:col-span-2" : ""}
-                >
-                  <label
-                    htmlFor={name}
-                    className="mb-2 block text-sm text-zinc-300"
-                  >
-                    {label}
-                  </label>
+              {fields.map(({ name, label }) => {
+                const fieldName = `shippingAddress.${name}` as const;
+                const fieldError = errors.shippingAddress?.[name];
 
-                  <input
-                    id={name}
-                    name={name}
-                    type="text"
-                    required
-                    value={address[name]}
-                    onChange={handleAddressChange}
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none focus:border-white"
-                  />
-                </div>
-              ))}
+                return (
+                  <div
+                    key={name}
+                    className={name === "address" ? "sm:col-span-2" : ""}
+                  >
+                    <label
+                      htmlFor={name}
+                      className="mb-2 block text-sm text-zinc-300"
+                    >
+                      {label}
+                    </label>
+
+                    <input
+                      id={name}
+                      type="text"
+                      {...register(fieldName)}
+                      className={`w-full rounded-lg border bg-zinc-950 px-4 py-3 outline-none ${
+                        fieldError
+                          ? "border-red-500 focus:border-red-500"
+                          : "border-zinc-700 focus:border-white"
+                      }`}
+                    />
+
+                    {fieldError?.message && (
+                      <p className="mt-1 text-sm text-red-400">
+                        {fieldError.message}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {error && (
@@ -247,7 +259,6 @@ export default function CheckoutPage() {
             </button>
           </form>
 
-          {/* Order summary */}
           <aside className="h-fit rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
             <h2 className="mb-5 text-xl font-semibold">Order Summary</h2>
 
@@ -276,7 +287,6 @@ export default function CheckoutPage() {
 
             <div className="flex justify-between font-semibold">
               <span>Total</span>
-
               <span>₹{totalPrice.toFixed(2)}</span>
             </div>
 

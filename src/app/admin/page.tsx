@@ -1,7 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-
-import { getCurrentUser } from "@/lib/auth/get-user";
 
 const adminSections = [
   {
@@ -24,17 +21,7 @@ const adminSections = [
   },
 ];
 
-export default async function AdminPage() {
-  const user = await getCurrentUser();
-
-  if (!user) {
-    redirect("/login");
-  }
-
-  if (user.role !== "admin") {
-    redirect("/products");
-  }
-
+export default function AdminPage() {
   return (
     <main className="min-h-screen bg-black px-6 py-10 text-white">
       <div className="mx-auto max-w-6xl">

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { signIn } from "next-auth/react";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -11,6 +12,7 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,27 +21,37 @@ export default function LoginForm() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.message || "Login failed");
+      if (!result || result.error) {
+        setError("Invalid email or password");
         return;
       }
 
-      router.push("/dashboard");
+      router.push("/auth-redirect");
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleGoogleLogin() {
+    setError("");
+    setGoogleLoading(true);
+
+    try {
+      await signIn("google", {
+        callbackUrl: "/auth-redirect",
+      });
+    } catch {
+      setError("Google login failed. Please try again.");
+      setGoogleLoading(false);
     }
   }
 
@@ -99,10 +111,25 @@ export default function LoginForm() {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || googleLoading}
           className="w-full rounded-lg bg-white px-4 py-3 font-semibold text-black hover:bg-zinc-200 disabled:opacity-50"
         >
           {loading ? "Logging in..." : "Login"}
+        </button>
+
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-zinc-700" />
+          <span className="text-sm text-zinc-500">OR</span>
+          <div className="h-px flex-1 bg-zinc-700" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={loading || googleLoading}
+          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+        >
+          {googleLoading ? "Connecting to Google..." : "Continue with Google"}
         </button>
 
         <p className="text-center text-sm text-zinc-400">

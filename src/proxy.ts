@@ -1,10 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
-import { verifyToken } from "@/lib/auth/jwt";
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
 
-export async function proxy(request: NextRequest) {
+export const proxy = auth((request) => {
   const { pathname } = request.nextUrl;
-
-  const token = request.cookies.get("auth-token")?.value;
+  const user = request.auth?.user;
 
   const isDashboardRoute =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
@@ -13,46 +12,27 @@ export async function proxy(request: NextRequest) {
 
   const isAuthPage = pathname === "/login" || pathname === "/signup";
 
-  // Protect dashboard and admin routes
+  // Protect dashboard and admin routes.
   if (isDashboardRoute || isAdminRoute) {
-    if (!token) {
+    if (!user) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
 
-    const payload = await verifyToken(token);
-
-    if (!payload) {
-      const response = NextResponse.redirect(new URL("/login", request.url));
-
-      response.cookies.delete("auth-token");
-
-      return response;
-    }
-
-    // Only admins can access admin routes
-    if (isAdminRoute && payload.role !== "admin") {
+    // Only admins can access admin routes.
+    if (isAdminRoute && user.role !== "admin") {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   }
 
-  // Redirect authenticated users away from login/signup
-  if (isAuthPage && token) {
-    const payload = await verifyToken(token);
+  // Redirect authenticated users away from login and signup.
+  if (isAuthPage && user) {
+    const destination = user.role === "admin" ? "/admin" : "/dashboard";
 
-    if (payload) {
-      const destination = payload.role === "admin" ? "/admin" : "/dashboard";
-
-      return NextResponse.redirect(new URL(destination, request.url));
-    }
-
-    const response = NextResponse.next();
-    response.cookies.delete("auth-token");
-
-    return response;
+    return NextResponse.redirect(new URL(destination, request.url));
   }
 
   return NextResponse.next();
-}
+});
 
 export const config = {
   matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/signup"],

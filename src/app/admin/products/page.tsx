@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import type { Product } from "@/types/product";
 
 import {
@@ -9,19 +12,85 @@ import {
   deactivateProductAction,
 } from "@/actions/product.actions";
 
-type ProductForm = {
-  name: string;
-  slug: string;
-  description: string;
-  price: string;
-  compareAtPrice: string;
-  images: string;
-  category: string;
-  brand: string;
-  sku: string;
-  stock: string;
-  tags: string;
-};
+// Product form validation
+const productFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must contain at least 2 characters")
+    .max(100, "Name cannot exceed 100 characters"),
+
+  slug: z
+    .string()
+    .trim()
+    .min(2, "Slug is required")
+    .max(100)
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Use lowercase letters, numbers and hyphens",
+    ),
+
+  description: z
+    .string()
+    .trim()
+    .min(1, "Description is required")
+    .max(2000, "Description cannot exceed 2000 characters"),
+
+  price: z
+    .string()
+    .refine(
+      (value) =>
+        value.trim() !== "" &&
+        Number.isFinite(Number(value)) &&
+        Number(value) >= 0,
+      "Enter a valid price",
+    ),
+
+  compareAtPrice: z
+    .string()
+    .refine(
+      (value) =>
+        value.trim() === "" ||
+        (Number.isFinite(Number(value)) && Number(value) >= 0),
+      "Enter a valid compare price",
+    ),
+
+  images: z.string().refine((value) => {
+    const urls = value
+      .split(/[\n,]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    return (
+      urls.length > 0 &&
+      urls.every((url) => z.string().url().safeParse(url).success)
+    );
+  }, "Enter at least one valid image URL"),
+
+  category: z.string().trim().min(1, "Category is required"),
+
+  brand: z.string(),
+
+  sku: z
+    .string()
+    .trim()
+    .min(1, "SKU is required")
+    .max(50, "SKU cannot exceed 50 characters"),
+
+  stock: z
+    .string()
+    .refine(
+      (value) =>
+        value.trim() !== "" &&
+        Number.isInteger(Number(value)) &&
+        Number(value) >= 0,
+      "Stock must be a non-negative whole number",
+    ),
+
+  tags: z.string(),
+});
+
+type ProductForm = z.infer<typeof productFormSchema>;
 
 const emptyForm: ProductForm = {
   name: "",
@@ -54,8 +123,19 @@ export default function AdminProductsPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [form, setForm] = useState<ProductForm>(emptyForm);
   const [formError, setFormError] = useState("");
+
+  // React Hook Form + Zod
+  const {
+    register,
+    handleSubmit: submitForm,
+    reset,
+    setValue,
+    formState: { errors: formErrors },
+  } = useForm<ProductForm>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: emptyForm,
+  });
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -95,9 +175,17 @@ export default function AdminProductsPage() {
     fetchProducts();
   }, [fetchProducts]);
 
+  function generateSlug(value: string) {
+    return value
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
   function openAddForm() {
     setEditingProduct(null);
-    setForm(emptyForm);
+    reset(emptyForm);
     setFormError("");
     setShowForm(true);
     setMessage("");
@@ -106,7 +194,7 @@ export default function AdminProductsPage() {
   function openEditForm(product: Product) {
     setEditingProduct(product);
 
-    setForm({
+    reset({
       name: product.name,
       slug: product.slug,
       description: product.description,
@@ -133,62 +221,45 @@ export default function AdminProductsPage() {
 
     setShowForm(false);
     setEditingProduct(null);
-    setForm(emptyForm);
+    reset(emptyForm);
     setFormError("");
   }
 
-  function updateField(field: keyof ProductForm, value: string) {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  }
-
-  function generateSlug(value: string) {
-    return value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
+  async function onSubmit(values: ProductForm) {
     try {
       setSaving(true);
       setFormError("");
       setError("");
       setMessage("");
 
-      const images = form.images
+      const images = values.images
         .split(/[\n,]+/)
         .map((image) => image.trim())
         .filter(Boolean);
 
-      const tags = form.tags
+      const tags = values.tags
         .split(",")
         .map((tag) => tag.trim())
         .filter(Boolean);
 
       const payload: Record<string, unknown> = {
-        name: form.name.trim(),
-        slug: form.slug.trim(),
-        description: form.description.trim(),
-        price: Number(form.price),
+        name: values.name.trim(),
+        slug: values.slug.trim(),
+        description: values.description.trim(),
+        price: Number(values.price),
         images,
-        category: form.category.trim(),
-        sku: form.sku.trim(),
-        stock: Number(form.stock),
+        category: values.category.trim(),
+        sku: values.sku.trim(),
+        stock: Number(values.stock),
         tags,
       };
 
-      if (form.compareAtPrice.trim() !== "") {
-        payload.compareAtPrice = Number(form.compareAtPrice);
+      if (values.compareAtPrice.trim() !== "") {
+        payload.compareAtPrice = Number(values.compareAtPrice);
       }
 
-      if (form.brand.trim() !== "") {
-        payload.brand = form.brand.trim();
+      if (values.brand.trim() !== "") {
+        payload.brand = values.brand.trim();
       }
 
       if (!editingProduct) {
@@ -213,7 +284,7 @@ export default function AdminProductsPage() {
 
       setShowForm(false);
       setEditingProduct(null);
-      setForm(emptyForm);
+      reset(emptyForm);
 
       setMessage(result.message);
 
@@ -270,6 +341,8 @@ export default function AdminProductsPage() {
     "w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-gray-500 focus:border-indigo-500";
 
   const labelClass = "mb-1.5 block text-sm font-medium text-gray-300";
+
+  const errorClass = "mt-1 text-xs text-red-400";
 
   return (
     <main className="min-h-screen bg-black px-4 py-10 text-white sm:px-8">
@@ -503,6 +576,7 @@ export default function AdminProductsPage() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={closeForm}
                   disabled={saving}
                   className="rounded-lg px-3 py-2 text-xl text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-50"
@@ -512,7 +586,7 @@ export default function AdminProductsPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-5 p-5">
+              <form onSubmit={submitForm(onSubmit)} className="space-y-5 p-5">
                 {formError && (
                   <div className="rounded-lg border border-red-800 bg-red-950/40 p-3 text-sm text-red-300">
                     {formError}
@@ -523,52 +597,48 @@ export default function AdminProductsPage() {
                   <div>
                     <label className={labelClass}>Product Name *</label>
                     <input
-                      required
-                      minLength={2}
-                      maxLength={100}
-                      value={form.name}
-                      onChange={(event) => {
-                        const name = event.target.value;
-                        setForm((previous) => ({
-                          ...previous,
-                          name,
-                          slug: editingProduct
-                            ? previous.slug
-                            : generateSlug(name),
-                        }));
-                      }}
+                      {...register("name", {
+                        onChange: (event) => {
+                          if (!editingProduct) {
+                            setValue("slug", generateSlug(event.target.value), {
+                              shouldValidate: true,
+                            });
+                          }
+                        },
+                      })}
                       className={inputClass}
                       placeholder="Product name"
                     />
+                    {formErrors.name && (
+                      <p className={errorClass}>{formErrors.name.message}</p>
+                    )}
                   </div>
 
                   <div>
                     <label className={labelClass}>Slug *</label>
                     <input
-                      required
-                      value={form.slug}
-                      onChange={(event) =>
-                        updateField("slug", event.target.value)
-                      }
+                      {...register("slug")}
                       className={inputClass}
                       placeholder="product-name"
                     />
+                    {formErrors.slug && (
+                      <p className={errorClass}>{formErrors.slug.message}</p>
+                    )}
                   </div>
 
                   <div>
                     <label className={labelClass}>Price (₹) *</label>
                     <input
-                      required
                       type="number"
                       min="0"
                       step="0.01"
-                      value={form.price}
-                      onChange={(event) =>
-                        updateField("price", event.target.value)
-                      }
+                      {...register("price")}
                       className={inputClass}
                       placeholder="999"
                     />
+                    {formErrors.price && (
+                      <p className={errorClass}>{formErrors.price.message}</p>
+                    )}
                   </div>
 
                   <div>
@@ -577,98 +647,100 @@ export default function AdminProductsPage() {
                       type="number"
                       min="0"
                       step="0.01"
-                      value={form.compareAtPrice}
-                      onChange={(event) =>
-                        updateField("compareAtPrice", event.target.value)
-                      }
+                      {...register("compareAtPrice")}
                       className={inputClass}
                       placeholder="Optional"
                     />
+                    {formErrors.compareAtPrice && (
+                      <p className={errorClass}>
+                        {formErrors.compareAtPrice.message}
+                      </p>
+                    )}
                   </div>
 
                   <div>
                     <label className={labelClass}>Category *</label>
                     <input
-                      required
-                      value={form.category}
-                      onChange={(event) =>
-                        updateField("category", event.target.value)
-                      }
+                      {...register("category")}
                       className={inputClass}
                       placeholder="Electronics"
                     />
+                    {formErrors.category && (
+                      <p className={errorClass}>
+                        {formErrors.category.message}
+                      </p>
+                    )}
                   </div>
 
                   <div>
                     <label className={labelClass}>Brand</label>
                     <input
-                      value={form.brand}
-                      onChange={(event) =>
-                        updateField("brand", event.target.value)
-                      }
+                      {...register("brand")}
                       className={inputClass}
                       placeholder="Brand name"
                     />
+                    {formErrors.brand && (
+                      <p className={errorClass}>{formErrors.brand.message}</p>
+                    )}
                   </div>
 
                   <div>
                     <label className={labelClass}>SKU *</label>
                     <input
-                      required
-                      maxLength={50}
-                      value={form.sku}
-                      onChange={(event) =>
-                        updateField("sku", event.target.value.toUpperCase())
-                      }
+                      {...register("sku", {
+                        onChange: (event) =>
+                          setValue("sku", event.target.value.toUpperCase()),
+                      })}
                       className={inputClass}
                       placeholder="PROD-001"
                     />
+                    {formErrors.sku && (
+                      <p className={errorClass}>{formErrors.sku.message}</p>
+                    )}
                   </div>
 
                   <div>
                     <label className={labelClass}>Stock *</label>
                     <input
-                      required
                       type="number"
                       min="0"
                       step="1"
-                      value={form.stock}
-                      onChange={(event) =>
-                        updateField("stock", event.target.value)
-                      }
+                      {...register("stock")}
                       className={inputClass}
                       placeholder="10"
                     />
+                    {formErrors.stock && (
+                      <p className={errorClass}>{formErrors.stock.message}</p>
+                    )}
                   </div>
                 </div>
 
                 <div>
                   <label className={labelClass}>Description *</label>
                   <textarea
-                    required
-                    maxLength={2000}
                     rows={4}
-                    value={form.description}
-                    onChange={(event) =>
-                      updateField("description", event.target.value)
-                    }
+                    {...register("description")}
                     className={inputClass}
                     placeholder="Describe your product..."
                   />
+                  {formErrors.description && (
+                    <p className={errorClass}>
+                      {formErrors.description.message}
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <label className={labelClass}>Product Image URLs *</label>
                   <textarea
-                    required
                     rows={3}
-                    value={form.images}
-                    onChange={(event) =>
-                      updateField("images", event.target.value)
-                    }
+                    {...register("images")}
                     className={inputClass}
                     placeholder="Enter image URLs, one per line"
                   />
+                  {formErrors.images && (
+                    <p className={errorClass}>{formErrors.images.message}</p>
+                  )}
                   <p className="mt-1 text-xs text-gray-500">
                     Each image must be a valid URL. Enter one URL per line.
                   </p>
@@ -677,10 +749,7 @@ export default function AdminProductsPage() {
                 <div>
                   <label className={labelClass}>Tags</label>
                   <input
-                    value={form.tags}
-                    onChange={(event) =>
-                      updateField("tags", event.target.value)
-                    }
+                    {...register("tags")}
                     className={inputClass}
                     placeholder="mobile, electronics, smartphone"
                   />

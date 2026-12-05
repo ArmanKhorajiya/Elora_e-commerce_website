@@ -1,98 +1,37 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
 import { useWishlist } from "@/content/WishlistContext";
 import { useCart } from "@/content/CartContext";
-
-interface AuthUser {
-  id: string;
-  name: string;
-  email: string;
-  role: "user" | "admin";
-}
 
 export default function Navbar() {
   const { wishlistIds } = useWishlist();
   const { totalQuantity } = useCart();
 
-  const router = useRouter();
-  const pathname = usePathname();
+  const { data: session, status } = useSession();
 
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const user =
+    session?.user &&
+    (session.user.role === "user" || session.user.role === "admin")
+      ? session.user
+      : null;
 
-    async function checkUser() {
-      try {
-        setAuthLoading(true);
-
-        const response = await fetch("/api/auth/me", {
-          method: "GET",
-          credentials: "include",
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          setUser(null);
-          return;
-        }
-
-        const data = await response.json();
-
-        // Supports either { user: {...} } or direct user response.
-        const currentUser = data.user ?? data;
-
-        if (
-          currentUser &&
-          (currentUser.role === "user" || currentUser.role === "admin")
-        ) {
-          setUser(currentUser);
-        } else {
-          setUser(null);
-        }
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
-          return;
-        }
-
-        setUser(null);
-      } finally {
-        if (!controller.signal.aborted) {
-          setAuthLoading(false);
-        }
-      }
-    }
-
-    checkUser();
-
-    return () => controller.abort();
-  }, [pathname]);
+  const authLoading = status === "loading";
 
   async function handleLogout() {
     try {
       setLoggingOut(true);
 
-      const response = await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
+      await signOut({
+        callbackUrl: "/login",
       });
-
-      if (!response.ok) {
-        throw new Error("Logout failed");
-      }
-
-      setUser(null);
-      router.push("/login");
-      router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
       alert("Unable to log out. Please try again.");
-    } finally {
       setLoggingOut(false);
     }
   }

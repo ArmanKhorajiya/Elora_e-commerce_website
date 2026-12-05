@@ -3,7 +3,7 @@ import mongoose, { Schema, type Model } from "mongoose";
 export interface IUser {
   name: string;
   email: string;
-  password: string;
+  password?: string;
   role: "user" | "admin";
   createdAt: Date;
   updatedAt: Date;
@@ -18,7 +18,6 @@ const userSchema = new Schema<IUser>(
       minlength: 2,
       maxlength: 50,
     },
-
     email: {
       type: String,
       required: [true, "Email is required"],
@@ -26,23 +25,17 @@ const userSchema = new Schema<IUser>(
       lowercase: true,
       trim: true,
     },
-
     password: {
       type: String,
-      required: [true, "Password is required"],
-      minlength: 8,
       select: false,
     },
-
     role: {
       type: String,
       enum: ["user", "admin"],
       default: "user",
     },
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: true },
 );
 
 const User: Model<IUser> =

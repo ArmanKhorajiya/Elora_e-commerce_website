@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
+import { auth } from "@/lib/auth";
 import connectDB from "@/lib/mongodb";
-import { verifyToken } from "@/lib/auth/jwt";
 import User from "@/models/User";
 
 type AuthenticatedUser = {
@@ -21,13 +21,14 @@ type ApiAuthResult =
     };
 
 export async function authenticateApiRequest(
-  request: NextRequest,
+  _request: NextRequest,
 ): Promise<ApiAuthResult> {
   try {
-    // 1. Read the authentication cookie
-    const token = request.cookies.get("auth-token")?.value;
+    // Get the authenticated Auth.js session.
+    const session = await auth();
+    const userId = session?.user?.id;
 
-    if (!token) {
+    if (!userId) {
       return {
         response: NextResponse.json(
           { message: "Authentication required" },
@@ -36,22 +37,21 @@ export async function authenticateApiRequest(
       };
     }
 
-    // 2. Verify JWT
-    const payload = await verifyToken(token);
-
-    if (!payload || !mongoose.isValidObjectId(payload.userId)) {
+    // Validate the MongoDB user ID.
+    if (!mongoose.isValidObjectId(userId)) {
       return {
         response: NextResponse.json(
-          { message: "Invalid or expired token" },
+          { message: "Invalid or expired session" },
           { status: 401 },
         ),
       };
     }
 
-    // 3. Verify that the user still exists in the database
+    // Verify that the user still exists in the database.
+    // Always use the current database role, not the session role.
     await connectDB();
 
-    const user = await User.findById(payload.userId).select("_id role").lean();
+    const user = await User.findById(userId).select("_id role").lean();
 
     if (!user) {
       return {
@@ -62,7 +62,6 @@ export async function authenticateApiRequest(
       };
     }
 
-    // 4. Return authenticated user information
     return {
       user: {
         id: user._id.toString(),
