@@ -2,16 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "shipped"
-  | "delivered"
-  | "cancelled"
-  | "rejected"
-  | "return_requested"
-  | "returned"
-  | "return_rejected";
+import type { OrderStatus } from "@/models/Order";
+import {
+  ORDER_STATUS_TRANSITIONS,
+  STATUSES_REQUIRING_REASON,
+} from "@/lib/order-status";
 
 interface OrderItem {
   name: string;
@@ -33,25 +28,6 @@ interface Order {
   status: OrderStatus;
   createdAt: string;
 }
-
-const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["confirmed", "rejected", "cancelled"],
-  confirmed: ["shipped", "rejected", "cancelled"],
-  shipped: ["delivered"],
-  delivered: [],
-  cancelled: [],
-  rejected: [],
-  return_requested: ["returned", "return_rejected"],
-  returned: [],
-  return_rejected: [],
-};
-
-const statusesRequiringReason: OrderStatus[] = [
-  "cancelled",
-  "rejected",
-  "returned",
-  "return_rejected",
-];
 
 const statusLabels: Record<OrderStatus, string> = {
   pending: "Pending",
@@ -127,7 +103,7 @@ export default function AdminOrdersPage() {
   async function updateStatus(orderId: string, newStatus: OrderStatus) {
     let reason = "";
 
-    if (statusesRequiringReason.includes(newStatus)) {
+    if (STATUSES_REQUIRING_REASON.includes(newStatus)) {
       const enteredReason = window.prompt(
         `Enter the reason for ${statusLabels[newStatus]} (3–500 characters):`,
       );
@@ -166,7 +142,6 @@ export default function AdminOrdersPage() {
 
       setMessage("Order status updated successfully.");
 
-      // Fetch the updated order and its latest status history.
       await fetchOrders();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -234,7 +209,7 @@ export default function AdminOrdersPage() {
         ) : (
           <div className="space-y-6">
             {orders.map((order) => {
-              const nextStatuses = allowedTransitions[order.status];
+              const nextStatuses = ORDER_STATUS_TRANSITIONS[order.status];
               const isUpdating = updatingId === order._id;
 
               return (
@@ -293,21 +268,25 @@ export default function AdminOrdersPage() {
                           {statusLabels[order.status]}
                         </option>
 
-                        {nextStatuses.map((status) => (
-                          <option key={status} value={status}>
-                            {statusLabels[status]}
-                            {statusesRequiringReason.includes(status)
-                              ? " (Reason required)"
-                              : ""}
-                          </option>
-                        ))}
+                        {nextStatuses
+                          .filter((status) => status !== "return_requested")
+                          .map((status) => (
+                            <option key={status} value={status}>
+                              {statusLabels[status]}
+                              {STATUSES_REQUIRING_REASON.includes(status)
+                                ? " (Reason required)"
+                                : ""}
+                            </option>
+                          ))}
                       </select>
 
                       {isUpdating && (
                         <p className="text-xs text-gray-400">Updating...</p>
                       )}
 
-                      {nextStatuses.length === 0 && (
+                      {nextStatuses.filter(
+                        (status) => status !== "return_requested",
+                      ).length === 0 && (
                         <p className="text-xs text-gray-500">
                           No further status changes available.
                         </p>

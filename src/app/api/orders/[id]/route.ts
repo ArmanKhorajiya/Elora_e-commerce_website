@@ -2,13 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 
 import connectDB from "@/lib/mongodb";
-import Order from "@/models/Order";
+import Order, { type OrderStatus } from "@/models/Order";
 import Product from "@/models/Product";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
+import {
+  isOrderStatusTransitionAllowed,
+  STATUSES_REQUIRING_REASON,
+} from "@/lib/order-status";
 
 const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
-
-type UpdateStatus = "cancelled" | "return_requested";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -89,27 +91,35 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     );
   }
 
-  const status = body.status;
+  const requestedStatus = body.status;
 
-  if (status !== "cancelled" && status !== "return_requested") {
+  // Users may only cancel an eligible order or request a return.
+  if (
+    requestedStatus !== "cancelled" &&
+    requestedStatus !== "return_requested"
+  ) {
     return NextResponse.json(
-      { message: "Invalid order status request" },
-      { status: 400 },
+      { message: "Users cannot set this order status" },
+      { status: 403 },
     );
   }
+
+  const status = requestedStatus as OrderStatus;
 
   const reason =
     "reason" in body && typeof body.reason === "string"
       ? body.reason.trim()
       : "";
 
-  if (reason.length < 3 || reason.length > 500) {
-    return NextResponse.json(
-      {
-        message: "Please provide a reason between 3 and 500 characters",
-      },
-      { status: 400 },
-    );
+  if (STATUSES_REQUIRING_REASON.includes(status)) {
+    if (reason.length < 3 || reason.length > 500) {
+      return NextResponse.json(
+        {
+          message: "Please provide a reason between 3 and 500 characters",
+        },
+        { status: 400 },
+      );
+    }
   }
 
   try {
@@ -129,17 +139,67 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         }).session(session);
 
         if (!order) {
-          throw new Error("Order not found");
+          throw new Error("ORDER_NOT_FOUND");
         }
 
-        if (status === "cancelled") {
-          if (!["pending", "confirmed"].includes(order.status)) {
-            throw new Error(
-              "Only pending or confirmed orders can be cancelled",
-            );
+        if (!isOrderStatusTransitionAllowed(order.status, status)) {
+          throw new Error(`INVALID_TRANSITION:${order.status}:${status}`);
+        }
+
+        if (status === "return_requested") {
+          const deliveredAt =
+            order.deliveredAt ??
+            order.statusHistory.find((entry) => entry.status === "delivered")
+              ?.changedAt;
+
+          if (!deliveredAt) {
+            throw new Error("DELIVERY_DATE_UNAVAILABLE");
           }
 
-          // Restore stock when the user cancels an order.
+          const returnDeadline =
+            new Date(deliveredAt).getTime() + RETURN_WINDOW_MS;
+
+          if (Date.now() > returnDeadline) {
+            throw new Error("RETURN_WINDOW_EXPIRED");
+          }
+        }
+
+        const changedAt = new Date();
+
+        // The previous status must still match when the update is applied.
+        const result = await Order.findOneAndUpdate(
+          {
+            _id: id,
+            user: userId,
+            status: order.status,
+          },
+          {
+            $set: {
+              status,
+            },
+            $push: {
+              statusHistory: {
+                status,
+                changedBy: userId,
+                role: "user",
+                note: reason,
+                changedAt,
+              },
+            },
+          },
+          {
+            new: true,
+            session,
+            runValidators: true,
+          },
+        );
+
+        if (!result) {
+          throw new Error("ORDER_STATUS_CONFLICT");
+        }
+
+        // Restore stock only when the cancellation update succeeds.
+        if (status === "cancelled") {
           for (const item of order.items) {
             await Product.updateOne(
               { _id: item.product },
@@ -149,43 +209,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           }
         }
 
-        if (status === "return_requested") {
-          if (order.status !== "delivered") {
-            throw new Error("Only delivered orders can be returned");
-          }
-
-          const deliveredAt =
-            order.deliveredAt ??
-            order.statusHistory.find((entry) => entry.status === "delivered")
-              ?.changedAt;
-
-          if (!deliveredAt) {
-            throw new Error("Delivery date is unavailable for this order");
-          }
-
-          const returnDeadline =
-            new Date(deliveredAt).getTime() + RETURN_WINDOW_MS;
-
-          if (Date.now() > returnDeadline) {
-            throw new Error(
-              "The 7-day return period for this order has expired",
-            );
-          }
-        }
-
-        order.status = status as UpdateStatus;
-
-        order.statusHistory.push({
-          status,
-          changedBy: new mongoose.Types.ObjectId(auth.user.id),
-          role: "user",
-          note: reason,
-          changedAt: new Date(),
-        });
-
-        await order.save({ session });
-
-        updatedOrder = order;
+        updatedOrder = result;
       });
     } finally {
       await session.endSession();
@@ -202,16 +226,43 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const message =
       error instanceof Error ? error.message : "Failed to update order";
 
-    if (message === "Order not found") {
-      return NextResponse.json({ message }, { status: 404 });
+    if (message === "ORDER_NOT_FOUND") {
+      return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    if (
-      message.includes("Only ") ||
-      message.includes("return period") ||
-      message.includes("Delivery date")
-    ) {
-      return NextResponse.json({ message }, { status: 400 });
+    if (message === "ORDER_STATUS_CONFLICT") {
+      return NextResponse.json(
+        {
+          message:
+            "This order was updated by another request. Refresh and try again.",
+        },
+        { status: 409 },
+      );
+    }
+
+    if (message.startsWith("INVALID_TRANSITION:")) {
+      const [, currentStatus, nextStatus] = message.split(":");
+
+      return NextResponse.json(
+        {
+          message: `Cannot change order status from ${currentStatus} to ${nextStatus}`,
+        },
+        { status: 409 },
+      );
+    }
+
+    if (message === "DELIVERY_DATE_UNAVAILABLE") {
+      return NextResponse.json(
+        { message: "Delivery date is unavailable for this order" },
+        { status: 400 },
+      );
+    }
+
+    if (message === "RETURN_WINDOW_EXPIRED") {
+      return NextResponse.json(
+        { message: "The 7-day return period for this order has expired" },
+        { status: 400 },
+      );
     }
 
     console.error("User order update error:", error);

@@ -5,37 +5,11 @@ import connectDB from "@/lib/mongodb";
 import Order, { type OrderStatus } from "@/models/Order";
 import Product from "@/models/Product";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
-
-const allowedStatuses: OrderStatus[] = [
-  "pending",
-  "confirmed",
-  "shipped",
-  "delivered",
-  "cancelled",
-  "rejected",
-  "return_requested",
-  "returned",
-  "return_rejected",
-];
-
-const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["confirmed", "rejected", "cancelled"],
-  confirmed: ["shipped", "rejected", "cancelled"],
-  shipped: ["delivered"],
-  delivered: [],
-  cancelled: [],
-  rejected: [],
-  return_requested: ["returned", "return_rejected"],
-  returned: [],
-  return_rejected: [],
-};
-
-const statusesRequiringReason: OrderStatus[] = [
-  "cancelled",
-  "rejected",
-  "returned",
-  "return_rejected",
-];
+import {
+  ORDER_STATUSES,
+  STATUSES_REQUIRING_REASON,
+  isOrderStatusTransitionAllowed,
+} from "@/lib/order-status";
 
 export async function PATCH(
   request: NextRequest,
@@ -79,7 +53,7 @@ export async function PATCH(
 
   if (
     typeof newStatus !== "string" ||
-    !allowedStatuses.includes(newStatus as OrderStatus)
+    !ORDER_STATUSES.includes(newStatus as OrderStatus)
   ) {
     return NextResponse.json(
       { message: "Invalid order status" },
@@ -94,7 +68,7 @@ export async function PATCH(
       ? body.reason.trim()
       : "";
 
-  if (statusesRequiringReason.includes(status)) {
+  if (STATUSES_REQUIRING_REASON.includes(status)) {
     if (reason.length < 3 || reason.length > 500) {
       return NextResponse.json(
         {
@@ -122,19 +96,55 @@ export async function PATCH(
         const order = await Order.findById(id).session(session);
 
         if (!order) {
-          throw new Error("Order not found");
+          throw new Error("ORDER_NOT_FOUND");
         }
 
-        const validNextStatuses = allowedTransitions[order.status];
-
-        if (!validNextStatuses.includes(status)) {
-          throw new Error(
-            `Cannot change order status from ${order.status} to ${status}`,
-          );
+        if (!isOrderStatusTransitionAllowed(order.status, status)) {
+          throw new Error(`INVALID_TRANSITION:${order.status}:${status}`);
         }
 
-        // Restore stock when an order is cancelled or rejected.
-        if (status === "cancelled" || status === "rejected") {
+        const changedAt = new Date();
+
+        // Update only if the order still has the status we just checked.
+        // This prevents concurrent requests from applying the same transition.
+        const result = await Order.findOneAndUpdate(
+          {
+            _id: id,
+            status: order.status,
+          },
+          {
+            $set: {
+              status,
+              ...(status === "delivered" ? { deliveredAt: changedAt } : {}),
+            },
+            $push: {
+              statusHistory: {
+                status,
+                changedBy: new mongoose.Types.ObjectId(auth.user.id),
+                role: "admin",
+                ...(reason ? { note: reason } : {}),
+                changedAt,
+              },
+            },
+          },
+          {
+            new: true,
+            session,
+            runValidators: true,
+          },
+        );
+
+        if (!result) {
+          throw new Error("ORDER_STATUS_CONFLICT");
+        }
+
+        // Restore stock only after the conditional status update succeeds.
+        // The transaction rolls back both changes if anything fails.
+        if (
+          status === "cancelled" ||
+          status === "rejected" ||
+          status === "returned"
+        ) {
           for (const item of order.items) {
             await Product.updateOne(
               { _id: item.product },
@@ -144,35 +154,7 @@ export async function PATCH(
           }
         }
 
-        // Restore stock when a return is approved.
-        if (status === "returned") {
-          for (const item of order.items) {
-            await Product.updateOne(
-              { _id: item.product },
-              { $inc: { stock: item.quantity } },
-              { session },
-            );
-          }
-        }
-
-        order.status = status;
-
-        if (status === "delivered") {
-          order.deliveredAt = new Date();
-        }
-
-        // Record who changed the status and the reason, if provided.
-        order.statusHistory.push({
-          status,
-          changedBy: new mongoose.Types.ObjectId(auth.user.id),
-          role: "admin",
-          ...(reason ? { note: reason } : {}),
-          changedAt: new Date(),
-        });
-
-        await order.save({ session });
-
-        updatedOrder = order;
+        updatedOrder = result;
       });
     } finally {
       await session.endSession();
@@ -186,12 +168,29 @@ export async function PATCH(
     const message =
       error instanceof Error ? error.message : "Failed to update order status";
 
-    if (message === "Order not found") {
-      return NextResponse.json({ message }, { status: 404 });
+    if (message === "ORDER_NOT_FOUND") {
+      return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    if (message.startsWith("Cannot change order status")) {
-      return NextResponse.json({ message }, { status: 400 });
+    if (message === "ORDER_STATUS_CONFLICT") {
+      return NextResponse.json(
+        {
+          message:
+            "This order was updated by another request. Refresh and try again.",
+        },
+        { status: 409 },
+      );
+    }
+
+    if (message.startsWith("INVALID_TRANSITION:")) {
+      const [, currentStatus, nextStatus] = message.split(":");
+
+      return NextResponse.json(
+        {
+          message: `Cannot change order status from ${currentStatus} to ${nextStatus}`,
+        },
+        { status: 409 },
+      );
     }
 
     console.error("Admin update order status error:", error);
