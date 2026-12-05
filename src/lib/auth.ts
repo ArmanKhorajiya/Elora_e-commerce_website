@@ -3,7 +3,7 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 
 import connectDB from "@/lib/mongodb";
-import { verifyPassword } from "@/lib/auth/password";
+import { isPasswordWithinLimit, verifyPassword } from "@/lib/auth/password";
 import User from "@/models/User";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -39,7 +39,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           typeof email !== "string" ||
           typeof password !== "string" ||
           !email.trim() ||
-          !password
+          !password ||
+          !isPasswordWithinLimit(password)
         ) {
           return null;
         }
@@ -117,26 +118,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
 
     async session({ session, token }) {
-  if (session.user) {
-    const sessionUser = session.user as typeof session.user & {
-      id?: string;
-      role?: "user" | "admin";
-    };
+      if (session.user) {
+        const sessionUser = session.user as typeof session.user & {
+          id?: string;
+          role?: "user" | "admin";
+        };
 
-    if (token.sub) {
-      sessionUser.id = token.sub;
-    }
+        if (token.sub) {
+          sessionUser.id = token.sub;
+        }
 
-    const role = (
-      token as typeof token & { role?: "user" | "admin" }
-    ).role;
+        const role = (token as typeof token & { role?: "user" | "admin" }).role;
 
-    if (role) {
-      sessionUser.role = role;
-    }
-  }
+        if (role) {
+          sessionUser.role = role;
+        }
+      }
 
-  return session;
-},
+      return session;
+    },
   },
 });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
-import { hashPassword } from "@/lib/auth/password";
+import { hashPassword, isPasswordWithinLimit } from "@/lib/auth/password";
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,7 +9,6 @@ export async function POST(request: NextRequest) {
 
     const { name, email, password } = body;
 
-    // Validate required fields
     if (
       typeof name !== "string" ||
       typeof email !== "string" ||
@@ -45,9 +44,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!isPasswordWithinLimit(password)) {
+      return NextResponse.json(
+        { message: "Password cannot exceed 72 UTF-8 bytes" },
+        { status: 400 },
+      );
+    }
+
     await connectDB();
 
-    // Check whether the email already exists
     const existingUser = await User.findOne({
       email: normalizedEmail,
     });
@@ -59,7 +64,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Hash password before saving
     const hashedPassword = await hashPassword(password);
 
     const user = await User.create({
@@ -82,7 +86,6 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error: unknown) {
-    // Handle duplicate email race condition
     if (
       typeof error === "object" &&
       error !== null &&
