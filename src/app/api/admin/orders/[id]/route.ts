@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import Order, { type OrderStatus } from "@/models/Order";
 import Product from "@/models/Product";
+import RevenueEntry from "@/models/RevenueEntry";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
 import {
   ORDER_STATUSES,
@@ -105,8 +106,7 @@ export async function PATCH(
 
         const changedAt = new Date();
 
-        // Update only if the order still has the status we just checked.
-        // This prevents concurrent requests from applying the same transition.
+        // Only update if the order still has the status we checked.
         const result = await Order.findOneAndUpdate(
           {
             _id: id,
@@ -138,8 +138,7 @@ export async function PATCH(
           throw new Error("ORDER_STATUS_CONFLICT");
         }
 
-        // Restore stock only after the conditional status update succeeds.
-        // The transaction rolls back both changes if anything fails.
+        // Restore stock only after the status update succeeds.
         if (
           status === "cancelled" ||
           status === "rejected" ||
@@ -152,6 +151,34 @@ export async function PATCH(
               { session },
             );
           }
+        }
+
+        // Record revenue only when an order is delivered.
+        if (status === "delivered") {
+          await RevenueEntry.create(
+            [
+              {
+                order: order._id,
+                type: "SALE",
+                amount: order.totalAmount,
+              },
+            ],
+            { session },
+          );
+        }
+
+        // Record a negative revenue entry when a return is approved.
+        if (status === "returned") {
+          await RevenueEntry.create(
+            [
+              {
+                order: order._id,
+                type: "REFUND",
+                amount: -order.totalAmount,
+              },
+            ],
+            { session },
+          );
         }
 
         updatedOrder = result;
