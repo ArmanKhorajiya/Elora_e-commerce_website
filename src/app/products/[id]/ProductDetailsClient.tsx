@@ -34,6 +34,7 @@ export default function ProductDetailsClient({
   const [loading, setLoading] = useState(true);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [addedToCart, setAddedToCart] = useState(false);
@@ -72,6 +73,8 @@ export default function ProductDetailsClient({
 
         setProduct(productData);
         setQuantity(1);
+        setSelectedImageIndex(0);
+        setImageFailed(false);
       } catch (error: unknown) {
         if (error instanceof Error && error.name === "AbortError") {
           return;
@@ -177,6 +180,9 @@ export default function ProductDetailsClient({
     );
   }
 
+  const productImages = product.images?.filter(Boolean) || [];
+  const selectedImage = productImages[selectedImageIndex];
+
   const formattedPrice = new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
@@ -223,6 +229,11 @@ export default function ProductDetailsClient({
     });
   }
 
+  function selectImage(index: number) {
+    setSelectedImageIndex(index);
+    setImageFailed(false);
+  }
+
   return (
     <main className="min-h-screen bg-gray-900 px-6 py-10 text-white">
       <div className="mx-auto max-w-6xl">
@@ -234,25 +245,52 @@ export default function ProductDetailsClient({
         </Link>
 
         <div className="grid gap-10 md:grid-cols-2">
-          {/* Product image */}
-          <div className="relative flex min-h-96 items-center justify-center overflow-hidden rounded-2xl border border-gray-700 bg-gray-800">
-            {hasDiscount && (
-              <span className="absolute left-5 top-5 rounded-full bg-red-950 px-4 py-2 text-sm font-semibold text-red-400">
-                Sale
-              </span>
-            )}
+          {/* Product image gallery */}
+          <div>
+            <div className="relative flex min-h-96 items-center justify-center overflow-hidden rounded-2xl border border-gray-700 bg-gray-800">
+              {hasDiscount && (
+                <span className="absolute left-5 top-5 z-10 rounded-full bg-red-950 px-4 py-2 text-sm font-semibold text-red-400">
+                  Sale
+                </span>
+              )}
 
-            {!imageFailed && product.images?.[0] ? (
-              <img
-                src={product.images[0]}
-                alt={product.name}
-                className="max-h-125 w-full object-contain p-8"
-                onError={() => setImageFailed(true)}
-              />
-            ) : (
-              <div className="text-center text-gray-400">
-                <div className="mb-3 text-6xl">📦</div>
-                <p>Image unavailable</p>
+              {!imageFailed && selectedImage ? (
+                <img
+                  src={selectedImage}
+                  alt={`${product.name} - Image ${selectedImageIndex + 1}`}
+                  className="max-h-125 w-full object-contain p-8"
+                  onError={() => setImageFailed(true)}
+                />
+              ) : (
+                <div className="text-center text-gray-400">
+                  <div className="mb-3 text-6xl">📦</div>
+                  <p>Image unavailable</p>
+                </div>
+              )}
+            </div>
+
+            {productImages.length > 1 && (
+              <div className="mt-4 flex flex-wrap gap-3">
+                {productImages.map((image, index) => (
+                  <button
+                    key={`${image}-${index}`}
+                    type="button"
+                    onClick={() => selectImage(index)}
+                    aria-label={`View product image ${index + 1}`}
+                    aria-pressed={selectedImageIndex === index}
+                    className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border-2 bg-gray-800 transition ${
+                      selectedImageIndex === index
+                        ? "border-indigo-500 ring-2 ring-indigo-500/30"
+                        : "border-gray-700 hover:border-gray-400"
+                    }`}
+                  >
+                    <img
+                      src={image}
+                      alt={`${product.name} thumbnail ${index + 1}`}
+                      className="h-full w-full object-contain p-1"
+                    />
+                  </button>
+                ))}
               </div>
             )}
           </div>
