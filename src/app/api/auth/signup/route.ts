@@ -1,10 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import { hashPassword, isPasswordWithinLimit } from "@/lib/auth/password";
+import { getClientIp, signupRateLimit } from "@/lib/auth/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
+    const rateLimit = await signupRateLimit.limit(getClientIp(request.headers));
+
+    if (!rateLimit.success) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((rateLimit.reset - Date.now()) / 1000),
+      );
+
+      return NextResponse.json(
+        { message: "Too many signup attempts. Please try again later." },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(retryAfter),
+          },
+        },
+      );
+    }
+
     const body = await request.json();
 
     const { name, email, password } = body;

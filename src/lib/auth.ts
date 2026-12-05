@@ -3,6 +3,7 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 
 import connectDB from "@/lib/mongodb";
+import { getClientIp, loginRateLimit } from "@/lib/auth/rate-limit";
 import { isPasswordWithinLimit, verifyPassword } from "@/lib/auth/password";
 import User from "@/models/User";
 
@@ -31,7 +32,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Password", type: "password" },
       },
 
-      async authorize(credentials) {
+      async authorize(credentials, request) {
+        const rateLimit = await loginRateLimit.limit(
+          getClientIp(request.headers),
+        );
+
+        if (!rateLimit.success) {
+          return null;
+        }
+
         const email = credentials?.email;
         const password = credentials?.password;
 
