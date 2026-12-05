@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 
 const products = [
@@ -34,22 +35,6 @@ const products = [
 export default function Home() {
   return (
     <main className="min-h-screen bg-gray-100 text-gray-900">
-      <nav className="flex items-center justify-between bg-white px-8 py-5 shadow-sm">
-        <h1 className="text-2xl font-bold text-blue-700">ProductManager</h1>
-
-        <div className="flex items-center gap-5">
-          <Link href="/login" className="text-gray-600 hover:text-blue-700">
-            Login
-          </Link>
-          <Link
-            href="/signup"
-            className="rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700"
-          >
-            Sign Up
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-6xl px-6 py-10">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -117,7 +102,13 @@ export default function Home() {
   );
 }
 
-function StatCard({ title, value }: { title: string; value: string }) {
+function StatCard({
+  title,
+  value,
+}: {
+  title: string;
+  value: string;
+}) {
   return (
     <div className="rounded-xl bg-white p-6 shadow-sm">
       <p className="text-sm text-gray-500">{title}</p>
