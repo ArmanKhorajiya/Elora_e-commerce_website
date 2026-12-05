@@ -16,7 +16,6 @@ import { useCartStore } from "@/lib/stores/cart.store";
 export default function Navbar() {
   const { wishlistIds } = useWishlist();
   const { totalQuantity } = useCart();
-
   const { data: session, status } = useSession();
 
   const [loggingOut, setLoggingOut] = useState(false);
@@ -33,25 +32,19 @@ export default function Navbar() {
     try {
       setLoggingOut(true);
 
-      // Save the latest cart before signing out.
       await flushCartSync();
-
-      // Prevent the local cart cleanup from syncing an empty cart.
       suspendCartSync();
 
-      // Sign out without immediately navigating.
       await signOut({
         redirect: false,
         callbackUrl: "/login",
       });
 
-      // Clear the local cart only after successful sign-out.
       useCartStore.getState().clearCart();
 
       window.location.assign("/login");
     } catch (error) {
       console.error("Logout error:", error);
-
       resumeCartSync();
 
       alert(
@@ -76,12 +69,22 @@ export default function Navbar() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-          {/* Common links */}
           <Link href="/products" className={linkClass}>
             Products
           </Link>
 
-          {/* Normal user navigation */}
+          {/* Cart is visible to guests and normal users */}
+          {user?.role !== "admin" && (
+            <Link href="/cart" className={linkClass}>
+              Cart
+              {totalQuantity > 0 && (
+                <span className="ml-1.5 rounded-full bg-white px-2 py-0.5 text-xs text-gray-900">
+                  {totalQuantity}
+                </span>
+              )}
+            </Link>
+          )}
+
           {user?.role === "user" && (
             <>
               <Link href="/wishlist" className={linkClass}>
@@ -93,22 +96,12 @@ export default function Navbar() {
                 )}
               </Link>
 
-              <Link href="/cart" className={linkClass}>
-                Cart
-                {totalQuantity > 0 && (
-                  <span className="ml-1.5 rounded-full bg-white px-2 py-0.5 text-xs text-gray-900">
-                    {totalQuantity}
-                  </span>
-                )}
-              </Link>
-
               <Link href="/orders" className={linkClass}>
                 My Orders
               </Link>
             </>
           )}
 
-          {/* Admin navigation */}
           {user?.role === "admin" && (
             <>
               <Link href="/admin/products" className={linkClass}>
@@ -125,7 +118,6 @@ export default function Navbar() {
             </>
           )}
 
-          {/* Authentication actions */}
           {authLoading ? (
             <span className="text-sm text-gray-500">Checking...</span>
           ) : user ? (
