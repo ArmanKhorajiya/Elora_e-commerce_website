@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -36,36 +37,32 @@ const productFormSchema = z.object({
     .min(1, "Description is required")
     .max(2000, "Description cannot exceed 2000 characters"),
 
-  price: z
-    .string()
-    .refine(
-      (value) =>
-        value.trim() !== "" &&
-        Number.isFinite(Number(value)) &&
-        Number(value) >= 0,
-      "Enter a valid price",
-    ),
+  price: z.string().refine(
+    (value) =>
+      value.trim() !== "" &&
+      Number.isFinite(Number(value)) &&
+      Number(value) >= 0,
+    "Enter a valid price",
+  ),
 
-  compareAtPrice: z
-    .string()
-    .refine(
-      (value) =>
-        value.trim() === "" ||
-        (Number.isFinite(Number(value)) && Number(value) >= 0),
-      "Enter a valid compare price",
-    ),
+  compareAtPrice: z.string().refine(
+    (value) =>
+      value.trim() === "" ||
+      (Number.isFinite(Number(value)) && Number(value) >= 0),
+    "Enter a valid compare price",
+  ),
 
-  images: z.string().refine((value) => {
-    const urls = value
-      .split(/[\n,]+/)
-      .map((item) => item.trim())
-      .filter(Boolean);
+  images: z.array(z.string()).refine(
+    (values) => {
+      const urls = values.map((url) => url.trim()).filter(Boolean);
 
-    return (
-      urls.length > 0 &&
-      urls.every((url) => z.string().url().safeParse(url).success)
-    );
-  }, "Enter at least one valid image URL"),
+      return (
+        urls.length > 0 &&
+        urls.every((url) => z.string().url().safeParse(url).success)
+      );
+    },
+    "Enter at least one valid image URL",
+  ),
 
   category: z.string().trim().min(1, "Category is required"),
 
@@ -77,15 +74,13 @@ const productFormSchema = z.object({
     .min(1, "SKU is required")
     .max(50, "SKU cannot exceed 50 characters"),
 
-  stock: z
-    .string()
-    .refine(
-      (value) =>
-        value.trim() !== "" &&
-        Number.isInteger(Number(value)) &&
-        Number(value) >= 0,
-      "Stock must be a non-negative whole number",
-    ),
+  stock: z.string().refine(
+    (value) =>
+      value.trim() !== "" &&
+      Number.isInteger(Number(value)) &&
+      Number(value) >= 0,
+    "Stock must be a non-negative whole number",
+  ),
 
   tags: z.string(),
 });
@@ -98,7 +93,7 @@ const emptyForm: ProductForm = {
   description: "",
   price: "",
   compareAtPrice: "",
-  images: "",
+  images: [""],
   category: "",
   brand: "",
   sku: "",
@@ -125,7 +120,9 @@ export default function AdminProductsPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formError, setFormError] = useState("");
 
-  // React Hook Form + Zod
+  // Image URL inputs are managed with React state.
+  const [imageUrls, setImageUrls] = useState<string[]>([""]);
+
   const {
     register,
     handleSubmit: submitForm,
@@ -183,8 +180,18 @@ export default function AdminProductsPage() {
       .replace(/^-|-$/g, "");
   }
 
+  function updateImageUrls(nextUrls: string[]) {
+    setImageUrls(nextUrls);
+
+    setValue("images", nextUrls, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+  }
+
   function openAddForm() {
     setEditingProduct(null);
+    setImageUrls([""]);
     reset(emptyForm);
     setFormError("");
     setShowForm(true);
@@ -193,6 +200,11 @@ export default function AdminProductsPage() {
 
   function openEditForm(product: Product) {
     setEditingProduct(product);
+
+    const existingImages =
+      product.images && product.images.length > 0 ? product.images : [""];
+
+    setImageUrls(existingImages);
 
     reset({
       name: product.name,
@@ -203,7 +215,7 @@ export default function AdminProductsPage() {
         product.compareAtPrice === undefined
           ? ""
           : String(product.compareAtPrice),
-      images: product.images.join("\n"),
+      images: existingImages,
       category: product.category,
       brand: product.brand || "",
       sku: product.sku,
@@ -221,6 +233,7 @@ export default function AdminProductsPage() {
 
     setShowForm(false);
     setEditingProduct(null);
+    setImageUrls([""]);
     reset(emptyForm);
     setFormError("");
   }
@@ -233,7 +246,6 @@ export default function AdminProductsPage() {
       setMessage("");
 
       const images = values.images
-        .split(/[\n,]+/)
         .map((image) => image.trim())
         .filter(Boolean);
 
@@ -284,6 +296,7 @@ export default function AdminProductsPage() {
 
       setShowForm(false);
       setEditingProduct(null);
+      setImageUrls([""]);
       reset(emptyForm);
 
       setMessage(result.message);
@@ -732,17 +745,56 @@ export default function AdminProductsPage() {
 
                 <div>
                   <label className={labelClass}>Product Image URLs *</label>
-                  <textarea
-                    rows={3}
-                    {...register("images")}
-                    className={inputClass}
-                    placeholder="Enter image URLs, one per line"
-                  />
+
+                  <div className="space-y-3">
+                    {imageUrls.map((imageUrl, index) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <input
+                          type="url"
+                          value={imageUrl}
+                          onChange={(event) => {
+                            const nextUrls = [...imageUrls];
+                            nextUrls[index] = event.target.value;
+                            updateImageUrls(nextUrls);
+                          }}
+                          className={inputClass}
+                          placeholder={`Image URL ${index + 1}`}
+                        />
+
+                        {imageUrls.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextUrls = imageUrls.filter(
+                                (_, imageIndex) => imageIndex !== index,
+                              );
+                              updateImageUrls(nextUrls);
+                            }}
+                            className="shrink-0 rounded-lg border border-red-900 px-3 py-2.5 text-sm text-red-400 transition hover:bg-red-950"
+                            aria-label={`Remove image ${index + 1}`}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => updateImageUrls([...imageUrls, ""])}
+                    className="mt-3 rounded-lg border border-indigo-500 px-4 py-2 text-sm font-medium text-indigo-400 transition hover:bg-indigo-950"
+                  >
+                    + Add More Image
+                  </button>
+
                   {formErrors.images && (
                     <p className={errorClass}>{formErrors.images.message}</p>
                   )}
+
                   <p className="mt-1 text-xs text-gray-500">
-                    Each image must be a valid URL. Enter one URL per line.
+                    Add one or more valid image URLs. You can add or remove
+                    image fields.
                   </p>
                 </div>
 
