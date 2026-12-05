@@ -10,7 +10,11 @@ import { useCart } from "@/content/CartContext";
 import { createOrderAction } from "@/actions/order.actions";
 import { createOrderSchema } from "@/lib/validations/order";
 
-type CheckoutFormData = z.infer<typeof createOrderSchema>;
+const checkoutFormSchema = createOrderSchema.pick({
+  shippingAddress: true,
+});
+
+type CheckoutFormData = z.infer<typeof checkoutFormSchema>;
 
 const initialAddress = {
   fullName: "",
@@ -43,12 +47,10 @@ export default function CheckoutPage() {
   const {
     register,
     handleSubmit,
-    setError: setFieldError,
     formState: { errors },
   } = useForm<CheckoutFormData>({
-    resolver: zodResolver(createOrderSchema),
+    resolver: zodResolver(checkoutFormSchema),
     defaultValues: {
-      items: [],
       shippingAddress: initialAddress,
     },
   });
@@ -91,18 +93,7 @@ export default function CheckoutPage() {
       });
 
       if (!result.success) {
-        if (result.fieldErrors?.shippingAddress) {
-          const addressErrors = result.fieldErrors.shippingAddress;
-
-          if (addressErrors.length > 0) {
-            setError(addressErrors.join(", "));
-          } else {
-            setError(result.message);
-          }
-        } else {
-          setError(result.message);
-        }
-
+        setError(result.message);
         return;
       }
 
@@ -134,11 +125,9 @@ export default function CheckoutPage() {
       <main className="min-h-screen bg-zinc-950 p-8 text-white">
         <div className="mx-auto max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-8 text-center">
           <h1 className="text-2xl font-bold">Login Required</h1>
-
           <p className="mt-3 text-zinc-400">
             Please login to continue with checkout.
           </p>
-
           <Link
             href="/login"
             className="mt-6 inline-block rounded-lg bg-white px-6 py-3 font-semibold text-black"
@@ -155,17 +144,13 @@ export default function CheckoutPage() {
       <main className="min-h-screen bg-zinc-950 p-8 text-white">
         <div className="mx-auto max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-8 text-center">
           <div className="text-5xl">✓</div>
-
           <h1 className="mt-4 text-2xl font-bold">
             Order Placed Successfully!
           </h1>
-
           <p className="mt-3 text-zinc-400">Your order has been created.</p>
-
           <p className="mt-4 break-all text-sm text-zinc-500">
             Order ID: {successOrderId}
           </p>
-
           <Link
             href="/products"
             className="mt-6 inline-block rounded-lg bg-white px-6 py-3 font-semibold text-black"
@@ -182,7 +167,6 @@ export default function CheckoutPage() {
       <main className="min-h-screen bg-zinc-950 p-8 text-white">
         <div className="mx-auto max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-8 text-center">
           <h1 className="text-2xl font-bold">Your Cart is Empty</h1>
-
           <Link
             href="/products"
             className="mt-6 inline-block rounded-lg bg-white px-6 py-3 font-semibold text-black"
@@ -208,7 +192,6 @@ export default function CheckoutPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               {fields.map(({ name, label }) => {
-                const fieldName = `shippingAddress.${name}` as const;
                 const fieldError = errors.shippingAddress?.[name];
 
                 return (
@@ -226,7 +209,7 @@ export default function CheckoutPage() {
                     <input
                       id={name}
                       type="text"
-                      {...register(fieldName)}
+                      {...register(`shippingAddress.${name}`)}
                       className={`w-full rounded-lg border bg-zinc-950 px-4 py-3 outline-none ${
                         fieldError
                           ? "border-red-500 focus:border-red-500"
@@ -270,7 +253,6 @@ export default function CheckoutPage() {
                 >
                   <div>
                     <p className="font-medium">{item.product.name}</p>
-
                     <p className="mt-1 text-zinc-400">
                       Quantity: {item.quantity}
                     </p>
