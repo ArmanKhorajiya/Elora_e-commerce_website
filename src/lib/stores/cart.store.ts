@@ -13,6 +13,7 @@ type CartState = {
   addToCart: (product: Product, quantity?: number) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
+  setCartItems: (items: CartItem[]) => void;
   clearCart: () => void;
 };
 
@@ -90,6 +91,8 @@ export const useCartStore = create<CartState>()(
           ),
         }));
       },
+
+      setCartItems: (items) => set({ cartItems: items }),
 
       clearCart: () => set({ cartItems: [] }),
     }),

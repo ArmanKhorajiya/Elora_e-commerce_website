@@ -3,8 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
+
 import { useWishlist } from "@/content/WishlistContext";
-import { useCart } from "@/content/CartContext";
+import {
+  useCart,
+  flushCartSync,
+  suspendCartSync,
+  resumeCartSync,
+} from "@/content/CartContext";
+import { useCartStore } from "@/lib/stores/cart.store";
 
 export default function Navbar() {
   const { wishlistIds } = useWishlist();
@@ -26,12 +33,31 @@ export default function Navbar() {
     try {
       setLoggingOut(true);
 
+      // Save the latest cart before signing out.
+      await flushCartSync();
+
+      // Prevent the local cart cleanup from syncing an empty cart.
+      suspendCartSync();
+
+      // Sign out without immediately navigating.
       await signOut({
+        redirect: false,
         callbackUrl: "/login",
       });
+
+      // Clear the local cart only after successful sign-out.
+      useCartStore.getState().clearCart();
+
+      window.location.assign("/login");
     } catch (error) {
       console.error("Logout error:", error);
-      alert("Unable to log out. Please try again.");
+
+      resumeCartSync();
+
+      alert(
+        "Unable to log out safely. Your cart has been preserved. Please try again.",
+      );
+
       setLoggingOut(false);
     }
   }
