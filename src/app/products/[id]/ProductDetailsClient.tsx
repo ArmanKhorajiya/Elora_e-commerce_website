@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 
 import type { Product } from "@/types/product";
 import { useCart } from "@/content/CartContext";
@@ -38,6 +39,12 @@ export default function ProductDetailsClient({
   const [addedToCart, setAddedToCart] = useState(false);
 
   const { addToCart } = useCart();
+  const { data: session, status } = useSession();
+
+  const isAdmin = status === "authenticated" && session?.user?.role === "admin";
+
+  const canShop =
+    status === "unauthenticated" || (status === "authenticated" && !isAdmin);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -161,10 +168,10 @@ export default function ProductDetailsClient({
         </p>
 
         <Link
-          href="/products"
+          href={isAdmin ? "/admin/products" : "/products"}
           className="mt-6 inline-block rounded-xl bg-white px-5 py-3 font-semibold text-gray-900 hover:bg-gray-200"
         >
-          Back to products
+          {isAdmin ? "Back to Manage Products" : "Back to products"}
         </Link>
       </main>
     );
@@ -192,7 +199,7 @@ export default function ProductDetailsClient({
   const totalReviews = product.numReviews ?? reviews.length;
 
   function handleAddToCart() {
-    if (!product) return;
+    if (!product || !canShop) return;
 
     if (product.stock < 1) return;
 
@@ -220,10 +227,10 @@ export default function ProductDetailsClient({
     <main className="min-h-screen bg-gray-900 px-6 py-10 text-white">
       <div className="mx-auto max-w-6xl">
         <Link
-          href="/products"
+          href={isAdmin ? "/admin/products" : "/products"}
           className="mb-8 inline-flex text-sm text-gray-400 transition hover:text-white"
         >
-          ← Back to products
+          {isAdmin ? "← Back to Manage Products" : "← Back to products"}
         </Link>
 
         <div className="grid gap-10 md:grid-cols-2">
@@ -337,59 +344,81 @@ export default function ProductDetailsClient({
               )}
             </div>
 
-            {/* Quantity selector */}
-            <div className="mt-8">
-              <p className="mb-3 text-sm font-medium text-gray-300">Quantity</p>
+            {/* Shopping controls are only available to customers */}
+            {canShop && (
+              <>
+                <div className="mt-8">
+                  <p className="mb-3 text-sm font-medium text-gray-300">
+                    Quantity
+                  </p>
 
-              <div className="inline-flex items-center overflow-hidden rounded-xl border border-gray-700">
+                  <div className="inline-flex items-center overflow-hidden rounded-xl border border-gray-700">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuantity((current) => Math.max(1, current - 1));
+                        setAddedToCart(false);
+                      }}
+                      disabled={quantity <= 1 || product.stock < 1}
+                      className="h-11 w-12 text-xl transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                      aria-label="Decrease quantity"
+                    >
+                      −
+                    </button>
+
+                    <span className="flex h-11 min-w-12 items-center justify-center border-x border-gray-700 px-4 font-medium">
+                      {quantity}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuantity((current) =>
+                          Math.min(product.stock, current + 1),
+                        );
+                        setAddedToCart(false);
+                      }}
+                      disabled={quantity >= product.stock}
+                      className="h-11 w-12 text-xl transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                      aria-label="Increase quantity"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => {
-                    setQuantity((current) => Math.max(1, current - 1));
-                    setAddedToCart(false);
-                  }}
-                  disabled={quantity <= 1 || product.stock < 1}
-                  className="h-11 w-12 text-xl transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label="Decrease quantity"
+                  onClick={handleAddToCart}
+                  disabled={product.stock < 1}
+                  className="mt-5 w-full rounded-xl bg-white px-6 py-4 font-semibold text-gray-900 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:bg-gray-700 disabled:text-gray-400"
                 >
-                  −
+                  {product.stock < 1 ? "Out of Stock" : "Add to Cart"}
                 </button>
 
-                <span className="flex h-11 min-w-12 items-center justify-center border-x border-gray-700 px-4 font-medium">
-                  {quantity}
-                </span>
+                {addedToCart && (
+                  <p className="mt-3 text-sm font-medium text-green-500">
+                    ✓ Added {quantity} item(s) to your cart.
+                  </p>
+                )}
+              </>
+            )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuantity((current) =>
-                      Math.min(product.stock, current + 1),
-                    );
-                    setAddedToCart(false);
-                  }}
-                  disabled={quantity >= product.stock}
-                  className="h-11 w-12 text-xl transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label="Increase quantity"
+            {isAdmin && (
+              <div className="mt-8 rounded-xl border border-gray-700 bg-gray-800 p-4">
+                <p className="font-medium text-white">Admin product preview</p>
+                <p className="mt-1 text-sm text-gray-400">
+                  Shopping and checkout are not available for administrator
+                  accounts.
+                </p>
+
+                <Link
+                  href="/admin/products"
+                  className="mt-4 inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
                 >
-                  +
-                </button>
+                  Manage Products
+                </Link>
               </div>
-            </div>
-
-            {/* Add to cart */}
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={product.stock < 1}
-              className="mt-5 w-full rounded-xl bg-white px-6 py-4 font-semibold text-gray-900 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:bg-gray-700 disabled:text-gray-400"
-            >
-              {product.stock < 1 ? "Out of Stock" : "Add to Cart"}
-            </button>
-
-            {addedToCart && (
-              <p className="mt-3 text-sm font-medium text-green-500">
-                ✓ Added {quantity} item(s) to your cart.
-              </p>
             )}
           </div>
         </div>
