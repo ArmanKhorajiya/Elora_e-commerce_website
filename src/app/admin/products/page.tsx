@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -37,36 +36,41 @@ const productFormSchema = z.object({
     .min(1, "Description is required")
     .max(2000, "Description cannot exceed 2000 characters"),
 
-  price: z.string().refine(
-    (value) =>
-      value.trim() !== "" &&
-      Number.isFinite(Number(value)) &&
-      Number(value) >= 0,
-    "Enter a valid price",
-  ),
+  price: z
+    .string()
+    .refine(
+      (value) =>
+        value.trim() !== "" &&
+        Number.isFinite(Number(value)) &&
+        Number(value) >= 0,
+      "Enter a valid price",
+    ),
 
-  compareAtPrice: z.string().refine(
-    (value) =>
-      value.trim() === "" ||
-      (Number.isFinite(Number(value)) && Number(value) >= 0),
-    "Enter a valid compare price",
-  ),
+  compareAtPrice: z
+    .string()
+    .refine(
+      (value) =>
+        value.trim() === "" ||
+        (Number.isFinite(Number(value)) && Number(value) >= 0),
+      "Enter a valid compare price",
+    ),
 
-  images: z.array(z.string()).refine(
-    (values) => {
-      const urls = values.map((url) => url.trim()).filter(Boolean);
+  images: z.array(z.string()).refine((values) => {
+    const urls = values.map((url) => url.trim()).filter(Boolean);
 
-      return (
-        urls.length > 0 &&
-        urls.every((url) => z.string().url().safeParse(url).success)
-      );
-    },
-    "Enter at least one valid image URL",
-  ),
+    return (
+      urls.length > 0 &&
+      urls.every((url) => z.string().url().safeParse(url).success)
+    );
+  }, "Enter at least one valid image URL"),
 
   category: z.string().trim().min(1, "Category is required"),
 
+  subCategory: z.string(),
+
   brand: z.string(),
+
+  variants: z.string(),
 
   sku: z
     .string()
@@ -74,13 +78,15 @@ const productFormSchema = z.object({
     .min(1, "SKU is required")
     .max(50, "SKU cannot exceed 50 characters"),
 
-  stock: z.string().refine(
-    (value) =>
-      value.trim() !== "" &&
-      Number.isInteger(Number(value)) &&
-      Number(value) >= 0,
-    "Stock must be a non-negative whole number",
-  ),
+  stock: z
+    .string()
+    .refine(
+      (value) =>
+        value.trim() !== "" &&
+        Number.isInteger(Number(value)) &&
+        Number(value) >= 0,
+      "Stock must be a non-negative whole number",
+    ),
 
   tags: z.string(),
 });
@@ -95,7 +101,9 @@ const emptyForm: ProductForm = {
   compareAtPrice: "",
   images: [""],
   category: "",
+  subCategory: "",
   brand: "",
+  variants: "",
   sku: "",
   stock: "0",
   tags: "",
@@ -217,7 +225,9 @@ export default function AdminProductsPage() {
           : String(product.compareAtPrice),
       images: existingImages,
       category: product.category,
+      subCategory: product.subCategory || "",
       brand: product.brand || "",
+      variants: (product.variants || []).join(", "),
       sku: product.sku,
       stock: String(product.stock),
       tags: (product.tags || []).join(", "),
@@ -245,13 +255,16 @@ export default function AdminProductsPage() {
       setError("");
       setMessage("");
 
-      const images = values.images
-        .map((image) => image.trim())
-        .filter(Boolean);
+      const images = values.images.map((image) => image.trim()).filter(Boolean);
 
       const tags = values.tags
         .split(",")
         .map((tag) => tag.trim())
+        .filter(Boolean);
+
+      const variants = values.variants
+        .split(",")
+        .map((variant) => variant.trim())
         .filter(Boolean);
 
       const payload: Record<string, unknown> = {
@@ -261,6 +274,8 @@ export default function AdminProductsPage() {
         price: Number(values.price),
         images,
         category: values.category.trim(),
+        subCategory: values.subCategory.trim(),
+        variants,
         sku: values.sku.trim(),
         stock: Number(values.stock),
         tags,
@@ -494,7 +509,12 @@ export default function AdminProductsPage() {
                       </td>
 
                       <td className="px-5 py-4 text-gray-300">
-                        {product.category}
+                        <p>{product.category}</p>
+                        {product.subCategory && (
+                          <p className="mt-1 text-xs text-gray-500">
+                            {product.subCategory}
+                          </p>
+                        )}
                       </td>
 
                       <td className="whitespace-nowrap px-5 py-4 font-medium">
@@ -686,6 +706,20 @@ export default function AdminProductsPage() {
                   </div>
 
                   <div>
+                    <label className={labelClass}>Subcategory</label>
+                    <input
+                      {...register("subCategory")}
+                      className={inputClass}
+                      placeholder="Mobiles"
+                    />
+                    {formErrors.subCategory && (
+                      <p className={errorClass}>
+                        {formErrors.subCategory.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
                     <label className={labelClass}>Brand</label>
                     <input
                       {...register("brand")}
@@ -795,6 +829,18 @@ export default function AdminProductsPage() {
                   <p className="mt-1 text-xs text-gray-500">
                     Add one or more valid image URLs. You can add or remove
                     image fields.
+                  </p>
+                </div>
+
+                <div>
+                  <label className={labelClass}>Variants</label>
+                  <input
+                    {...register("variants")}
+                    className={inputClass}
+                    placeholder="Small, Medium, Large"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    Optional. Separate product variants with commas.
                   </p>
                 </div>
 

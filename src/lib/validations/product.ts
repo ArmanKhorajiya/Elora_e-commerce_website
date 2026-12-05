@@ -22,7 +22,11 @@ export const createProductSchema = z.object({
 
   category: z.string().trim().min(1),
 
+  subCategory: z.string().trim().optional(),
+
   brand: z.string().trim().optional(),
+
+  variants: z.array(z.string().trim().min(1)).optional().default([]),
 
   sku: z.string().trim().min(1).max(50),
 
