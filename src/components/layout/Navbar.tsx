@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -27,6 +28,15 @@ export default function Navbar() {
       : null;
 
   const authLoading = status === "loading";
+
+  const initials =
+    user?.name
+      ?.trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "U";
 
   async function handleLogout() {
     try {
@@ -73,7 +83,6 @@ export default function Navbar() {
             Products
           </Link>
 
-          {/* Cart is visible to guests and normal users */}
           {user?.role !== "admin" && (
             <Link href="/cart" className={linkClass}>
               Cart
@@ -122,12 +131,14 @@ export default function Navbar() {
             <span className="text-sm text-gray-500">Checking...</span>
           ) : user ? (
             <div className="flex items-center gap-3">
-              <span className="hidden text-sm text-gray-400 sm:inline">
-                {user.name}
-                {user.role === "admin" && (
-                  <span className="ml-1 text-blue-400">(Admin)</span>
-                )}
-              </span>
+              <Link
+                href="/profile"
+                title="My Profile"
+                aria-label="My Profile"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-700 bg-gray-800 text-sm font-bold text-white transition hover:border-gray-500 hover:bg-gray-700"
+              >
+                {initials}
+              </Link>
 
               <button
                 onClick={handleLogout}
@@ -138,12 +149,37 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <Link
-              href="/login"
-              className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900 transition hover:bg-gray-200"
-            >
-              Login
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/login"
+                title="Guest account"
+                aria-label="Guest account - Login"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-700 bg-gray-800 text-gray-300 transition hover:border-gray-500 hover:bg-gray-700 hover:text-white"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+                </svg>
+              </Link>
+
+              <Link
+                href="/login"
+                className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900 transition hover:bg-gray-200"
+              >
+                Login
+              </Link>
+            </div>
           )}
         </div>
       </nav>
