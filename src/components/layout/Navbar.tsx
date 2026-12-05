@@ -43,7 +43,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 border-b border-gray-800 bg-gray-950/95 backdrop-blur">
       <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
         <Link
-          href="/products"
+          href={user?.role === "admin" ? "/admin" : "/products"}
           className="text-xl font-bold tracking-tight text-white"
         >
           Product<span className="text-gray-400">Store</span>
