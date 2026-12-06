@@ -6,6 +6,13 @@ export const createOrderSchema = z.object({
       z.object({
         productId: z.string().regex(/^[a-fA-F0-9]{24}$/, "Invalid product ID"),
 
+        variant: z
+          .string()
+          .trim()
+          .max(100, "Variant is too long")
+          .optional()
+          .default(""),
+
         quantity: z
           .number()
           .int()
@@ -17,17 +24,11 @@ export const createOrderSchema = z.object({
 
   shippingAddress: z.object({
     fullName: z.string().trim().min(2, "Full name is required").max(100),
-
     phone: z.string().trim().min(10, "Enter a valid phone number").max(15),
-
     address: z.string().trim().min(5, "Address is required").max(200),
-
     city: z.string().trim().min(2, "City is required").max(100),
-
     state: z.string().trim().min(2, "State is required").max(100),
-
     postalCode: z.string().trim().min(4, "Postal code is required").max(10),
-
     country: z.string().trim().min(2, "Country is required").max(100),
   }),
 });

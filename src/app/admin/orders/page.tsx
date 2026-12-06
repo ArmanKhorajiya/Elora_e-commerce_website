@@ -10,6 +10,7 @@ import {
 
 interface OrderItem {
   name: string;
+  variant?: string;
   price: number;
   quantity: number;
   image?: string;
@@ -302,6 +303,13 @@ export default function AdminOrdersPage() {
                       >
                         <div>
                           <p className="font-medium">{item.name}</p>
+
+                          {item.variant && (
+                            <p className="mt-1 text-xs text-indigo-300">
+                              Variant: {item.variant}
+                            </p>
+                          )}
+
                           <p className="mt-1 text-gray-400">
                             ₹{item.price.toFixed(2)} × {item.quantity}
                           </p>

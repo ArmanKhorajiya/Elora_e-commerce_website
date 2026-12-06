@@ -37,6 +37,8 @@ export default function ProductDetailsClient({
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariant, setSelectedVariant] = useState("");
+  const [variantError, setVariantError] = useState("");
   const [addedToCart, setAddedToCart] = useState(false);
 
   const { addToCart } = useCart();
@@ -73,6 +75,9 @@ export default function ProductDetailsClient({
 
         setProduct(productData);
         setQuantity(1);
+        setSelectedVariant("");
+        setVariantError("");
+        setAddedToCart(false);
         setSelectedImageIndex(0);
         setImageFailed(false);
       } catch (error: unknown) {
@@ -182,6 +187,7 @@ export default function ProductDetailsClient({
 
   const productImages = product.images?.filter(Boolean) || [];
   const selectedImage = productImages[selectedImageIndex];
+  const productVariants = product.variants?.filter(Boolean) || [];
 
   const formattedPrice = new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -205,11 +211,15 @@ export default function ProductDetailsClient({
   const totalReviews = product.numReviews ?? reviews.length;
 
   function handleAddToCart() {
-    if (!product || !canShop) return;
+    if (!product || !canShop || product.stock < 1) return;
 
-    if (product.stock < 1) return;
+    if (productVariants.length > 0 && !selectedVariant) {
+      setVariantError("Please select a variant before adding to cart.");
+      return;
+    }
 
-    addToCart(product, quantity);
+    setVariantError("");
+    addToCart(product, quantity, selectedVariant);
     setAddedToCart(true);
   }
 
@@ -385,6 +395,41 @@ export default function ProductDetailsClient({
             {/* Shopping controls are only available to customers */}
             {canShop && (
               <>
+                {productVariants.length > 0 && (
+                  <div className="mt-8">
+                    <label
+                      htmlFor="product-variant"
+                      className="mb-3 block text-sm font-medium text-gray-300"
+                    >
+                      Select Variant
+                    </label>
+
+                    <select
+                      id="product-variant"
+                      value={selectedVariant}
+                      onChange={(event) => {
+                        setSelectedVariant(event.target.value);
+                        setVariantError("");
+                        setAddedToCart(false);
+                      }}
+                      className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    >
+                      <option value="">Choose an option</option>
+                      {productVariants.map((variant) => (
+                        <option key={variant} value={variant}>
+                          {variant}
+                        </option>
+                      ))}
+                    </select>
+
+                    {variantError && (
+                      <p role="alert" className="mt-2 text-sm text-red-400">
+                        {variantError}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <div className="mt-8">
                   <p className="mb-3 text-sm font-medium text-gray-300">
                     Quantity

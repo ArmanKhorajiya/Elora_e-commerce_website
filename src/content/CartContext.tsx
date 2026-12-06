@@ -3,18 +3,15 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 
-import type { Product } from "@/types/product";
 import {
   hydrateCartStore,
   useCartStore,
   selectCartTotalPrice,
   selectCartTotalQuantity,
+  type CartItem,
 } from "@/lib/stores/cart.store";
 
-export type CartItem = {
-  product: Product;
-  quantity: number;
-};
+export type { CartItem };
 
 type CartApiResponse = {
   message?: string;
@@ -38,6 +35,7 @@ async function saveCartToDatabase(userId: string, items: CartItem[]) {
       mode: "replace",
       items: items.map((item) => ({
         productId: item.product._id,
+        variant: item.variant,
         quantity: item.quantity,
       })),
     }),
@@ -67,6 +65,7 @@ function scheduleCartSave(userId: string, items: CartItem[]) {
 
   const snapshot = items.map((item) => ({
     product: item.product,
+    variant: item.variant,
     quantity: item.quantity,
   }));
 
@@ -152,6 +151,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             mode: "merge",
             items: localItems.map((item) => ({
               productId: item.product._id,
+              variant: item.variant,
               quantity: item.quantity,
             })),
           }),

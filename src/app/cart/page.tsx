@@ -56,9 +56,9 @@ export default function CartPage() {
         <div className="grid gap-8 lg:grid-cols-3">
           {/* Cart items */}
           <div className="space-y-4 lg:col-span-2">
-            {cartItems.map(({ product, quantity }) => (
+            {cartItems.map(({ product, variant = "", quantity }) => (
               <article
-                key={product._id}
+                key={`${product._id}-${variant}`}
                 className="flex flex-col gap-5 rounded-2xl border border-gray-800 bg-gray-900 p-5 sm:flex-row"
               >
                 {/* Product image */}
@@ -91,6 +91,12 @@ export default function CartPage() {
                       {product.name}
                     </Link>
 
+                    {variant && (
+                      <p className="mt-2 text-sm text-indigo-300">
+                        Variant: {variant}
+                      </p>
+                    )}
+
                     <p className="mt-2 text-sm text-gray-400">
                       {formatPrice(product.price)} each
                     </p>
@@ -102,7 +108,7 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          updateQuantity(product._id, quantity - 1)
+                          updateQuantity(product._id, quantity - 1, variant)
                         }
                         disabled={quantity <= 1}
                         className="px-4 py-2 text-lg transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
@@ -118,7 +124,7 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          updateQuantity(product._id, quantity + 1)
+                          updateQuantity(product._id, quantity + 1, variant)
                         }
                         disabled={quantity >= product.stock}
                         className="px-4 py-2 text-lg transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
@@ -136,7 +142,7 @@ export default function CartPage() {
 
                       <button
                         type="button"
-                        onClick={() => removeFromCart(product._id)}
+                        onClick={() => removeFromCart(product._id, variant)}
                         className="mt-2 text-sm text-red-400 transition hover:text-red-300"
                       >
                         Remove

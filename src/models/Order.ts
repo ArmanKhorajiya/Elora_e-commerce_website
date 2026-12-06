@@ -16,6 +16,7 @@ export type OrderUserRole = "user" | "admin";
 export interface IOrderItem {
   product: mongoose.Types.ObjectId;
   name: string;
+  variant: string;
   price: number;
   quantity: number;
   image: string;
@@ -62,6 +63,11 @@ const orderItemSchema = new Schema<IOrderItem>(
       type: String,
       required: true,
       trim: true,
+    },
+    variant: {
+      type: String,
+      trim: true,
+      default: "",
     },
     price: {
       type: Number,

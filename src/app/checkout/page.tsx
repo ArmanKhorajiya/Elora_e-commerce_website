@@ -87,6 +87,7 @@ export default function CheckoutPage() {
       const result = await createOrderAction({
         items: cartItems.map((item) => ({
           productId: item.product._id,
+          variant: item.variant || "",
           quantity: item.quantity,
         })),
         shippingAddress: data.shippingAddress,
@@ -248,11 +249,18 @@ export default function CheckoutPage() {
             <div className="space-y-4">
               {cartItems.map((item) => (
                 <div
-                  key={item.product._id}
+                  key={`${item.product._id}-${item.variant || ""}`}
                   className="flex justify-between gap-4 text-sm"
                 >
                   <div>
                     <p className="font-medium">{item.product.name}</p>
+
+                    {item.variant && (
+                      <p className="mt-1 text-zinc-400">
+                        Variant: {item.variant}
+                      </p>
+                    )}
+
                     <p className="mt-1 text-zinc-400">
                       Quantity: {item.quantity}
                     </p>

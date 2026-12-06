@@ -20,7 +20,6 @@ export async function createOrderAction(
   input: unknown,
 ): Promise<CreateOrderActionResult> {
   try {
-    // Authenticate the user on the server.
     const user = await getCurrentUser();
 
     if (!user) {
@@ -30,7 +29,6 @@ export async function createOrderAction(
       };
     }
 
-    // Validate checkout data.
     const validation = createOrderSchema.safeParse(input);
 
     if (!validation.success) {
@@ -45,17 +43,38 @@ export async function createOrderAction(
 
     const { items, shippingAddress } = validation.data;
 
-    // Combine duplicate product IDs.
-    const quantityMap = new Map<string, number>();
+    // Combine quantities by product ID and variant.
+    const itemMap = new Map<
+      string,
+      { productId: string; variant: string; quantity: number }
+    >();
+
+    // Track total stock required for each product.
+    const stockMap = new Map<string, number>();
 
     for (const item of items) {
-      const currentQuantity = quantityMap.get(item.productId) ?? 0;
+      const variant = item.variant ?? "";
+      const itemKey = `${item.productId}::${variant}`;
 
-      quantityMap.set(item.productId, currentQuantity + item.quantity);
+      const existingItem = itemMap.get(itemKey);
+
+      if (existingItem) {
+        existingItem.quantity += item.quantity;
+      } else {
+        itemMap.set(itemKey, {
+          productId: item.productId,
+          variant,
+          quantity: item.quantity,
+        });
+      }
+
+      stockMap.set(
+        item.productId,
+        (stockMap.get(item.productId) ?? 0) + item.quantity,
+      );
     }
 
-    const productIds = [...quantityMap.keys()];
-
+    const productIds = [...stockMap.keys()];
     const session = await mongoose.startSession();
 
     let createdOrderId: string | null = null;
@@ -80,33 +99,55 @@ export async function createOrderAction(
         const orderItems = [];
         let totalAmount = 0;
 
-        // Verify stock and calculate prices using database values.
-        for (const [productId, quantity] of quantityMap) {
-          const product = productMap.get(productId);
+        // Validate each selected variant and build separate order items.
+        for (const item of itemMap.values()) {
+          const product = productMap.get(item.productId);
 
           if (!product) {
             throw new Error("Product not found.");
           }
 
-          if (product.stock < quantity) {
-            throw new Error(`Insufficient stock for ${product.name}.`);
+          if (product.variants.length > 0) {
+            if (!item.variant) {
+              throw new Error(`Please select a variant for ${product.name}.`);
+            }
+
+            if (!product.variants.includes(item.variant)) {
+              throw new Error(`Invalid variant selected for ${product.name}.`);
+            }
+          } else if (item.variant) {
+            throw new Error(
+              `${product.name} does not have selectable variants.`,
+            );
           }
 
           const price = product.price;
 
-          totalAmount += price * quantity;
+          totalAmount += price * item.quantity;
 
           orderItems.push({
             product: product._id,
             name: product.name,
+            variant: item.variant,
             price,
-            quantity,
+            quantity: item.quantity,
             image: product.images[0] ?? "",
           });
         }
 
+        // Verify shared stock across all variants.
+        for (const [productId, quantity] of stockMap) {
+          const product = productMap.get(productId);
+
+          if (!product || product.stock < quantity) {
+            throw new Error(
+              `Insufficient stock for ${product?.name ?? "product"}.`,
+            );
+          }
+        }
+
         // Decrease stock safely inside the transaction.
-        for (const [productId, quantity] of quantityMap) {
+        for (const [productId, quantity] of stockMap) {
           const result = await Product.updateOne(
             {
               _id: productId,
@@ -177,7 +218,8 @@ export async function createOrderAction(
       message.includes("unavailable") ||
       message.includes("Insufficient stock") ||
       message.includes("Stock changed") ||
-      message.includes("Product not found");
+      message.includes("Product not found") ||
+      message.includes("variant");
 
     console.error("Create order action error:", error);
 
