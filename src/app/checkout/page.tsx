@@ -35,13 +35,29 @@ const fields = [
   { name: "country", label: "Country" },
 ] as const;
 
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(amount);
+
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cartItems, totalPrice, clearCart } = useCart();
+  const { cartItems, clearCart } = useCart();
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  const subtotal = cartItems.reduce(
+    (sum, item) => sum + item.product.price * item.quantity,
+    0,
+  );
+
+  // The order model currently uses free shipping.
+  const shippingFee = 0;
+  const total = subtotal + shippingFee;
 
   const {
     register,
@@ -97,8 +113,6 @@ export default function CheckoutPage() {
       }
 
       clearCart();
-
-      // Open the dedicated order success page.
       router.replace(`/orders/${result.orderId}/success`);
     } catch (error) {
       setError(
@@ -167,6 +181,7 @@ export default function CheckoutPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               {fields.map(({ name, label }) => {
                 const fieldError = errors.shippingAddress?.[name];
+                const errorId = `shipping-${name}-error`;
 
                 return (
                   <div
@@ -183,6 +198,8 @@ export default function CheckoutPage() {
                     <input
                       id={name}
                       type="text"
+                      aria-invalid={Boolean(fieldError)}
+                      aria-describedby={fieldError ? errorId : undefined}
                       {...register(`shippingAddress.${name}`)}
                       className={`w-full rounded-lg border bg-zinc-950 px-4 py-3 outline-none ${
                         fieldError
@@ -192,7 +209,11 @@ export default function CheckoutPage() {
                     />
 
                     {fieldError?.message && (
-                      <p className="mt-1 text-sm text-red-400" role="alert">
+                      <p
+                        id={errorId}
+                        className="mt-1 text-sm text-red-400"
+                        role="alert"
+                      >
                         {fieldError.message}
                       </p>
                     )}
@@ -243,7 +264,7 @@ export default function CheckoutPage() {
                   </div>
 
                   <p className="whitespace-nowrap">
-                    ₹{(item.product.price * item.quantity).toFixed(2)}
+                    {formatCurrency(item.product.price * item.quantity)}
                   </p>
                 </div>
               ))}
@@ -251,9 +272,32 @@ export default function CheckoutPage() {
 
             <div className="my-5 border-t border-zinc-700" />
 
-            <div className="flex justify-between font-semibold">
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between gap-4 text-zinc-300">
+                <span>Subtotal</span>
+                <span>{formatCurrency(subtotal)}</span>
+              </div>
+
+              <div className="flex justify-between gap-4 text-zinc-300">
+                <span>Shipping Fee</span>
+                <span className="font-medium text-green-400">
+                  {shippingFee === 0 ? "Free" : formatCurrency(shippingFee)}
+                </span>
+              </div>
+            </div>
+
+            <div className="my-5 border-t border-zinc-700" />
+
+            <div className="flex justify-between gap-4 text-lg font-bold">
               <span>Total</span>
-              <span>₹{totalPrice.toFixed(2)}</span>
+              <span>{formatCurrency(total)}</span>
+            </div>
+
+            <div className="mt-5 rounded-lg border border-zinc-700 bg-zinc-950 p-4">
+              <p className="text-sm font-semibold">Payment Method</p>
+              <p className="mt-1 text-sm text-zinc-400">
+                Cash on Delivery (COD)
+              </p>
             </div>
 
             <p className="mt-4 text-xs text-zinc-500">
