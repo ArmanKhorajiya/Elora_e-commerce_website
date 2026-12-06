@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document, type Model } from "mongoose";
+import { randomBytes } from "node:crypto";
 
 export type OrderStatus =
   | "pending"
@@ -12,6 +13,7 @@ export type OrderStatus =
   | "return_rejected";
 
 export type OrderUserRole = "user" | "admin";
+export type PaymentMethod = "COD";
 
 export interface IOrderItem {
   product: mongoose.Types.ObjectId;
@@ -41,10 +43,15 @@ export interface IOrderStatusHistory {
 }
 
 export interface IOrder extends Document {
+  orderNumber: string;
   user: mongoose.Types.ObjectId;
   items: IOrderItem[];
   shippingAddress: IShippingAddress;
+  subtotal: number;
+  shippingFee: number;
+  total: number;
   totalAmount: number;
+  paymentMethod: PaymentMethod;
   status: OrderStatus;
   statusHistory: IOrderStatusHistory[];
   deliveredAt?: Date;
@@ -147,6 +154,12 @@ const orderStatusHistorySchema = new Schema<IOrderStatusHistory>(
 
 const orderSchema = new Schema<IOrder>(
   {
+    orderNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
     user: {
       type: Schema.Types.ObjectId,
       ref: "User",
@@ -165,10 +178,35 @@ const orderSchema = new Schema<IOrder>(
       type: shippingAddressSchema,
       required: true,
     },
+    subtotal: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
+    shippingFee: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
+    total: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
+    // Retained for compatibility with existing pages and APIs.
     totalAmount: {
       type: Number,
       required: true,
       min: 0,
+    },
+    paymentMethod: {
+      type: String,
+      enum: ["COD"],
+      required: true,
+      default: "COD",
     },
     status: {
       type: String,
@@ -196,6 +234,29 @@ const orderSchema = new Schema<IOrder>(
   { timestamps: true },
 );
 
+// Generate the order number and calculate totals before validating a new order.
+orderSchema.pre("validate", function () {
+  if (!this.orderNumber) {
+    const timestamp = Date.now().toString(36).toUpperCase();
+    const random = randomBytes(4).toString("hex").toUpperCase();
+
+    this.orderNumber = `ORD-${timestamp}-${random}`;
+  }
+
+  if (this.isNew) {
+    const subtotal = this.items.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0,
+    );
+
+    this.subtotal = Math.round(subtotal * 100) / 100;
+    this.shippingFee = 0;
+    this.total = this.subtotal + this.shippingFee;
+    this.totalAmount = this.total;
+  }
+});
+
+orderSchema.index({ orderNumber: 1 }, { unique: true, sparse: true });
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1 });
 
