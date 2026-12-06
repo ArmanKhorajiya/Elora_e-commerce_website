@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 
 import { useCart } from "@/content/CartContext";
 import { createOrderAction } from "@/actions/order.actions";
-import { createOrderSchema } from "@/lib/validations/order";
 import { createCheckoutOrderSchema } from "@/lib/validations/order";
 
 const checkoutFormSchema = createCheckoutOrderSchema;
@@ -36,12 +36,12 @@ const fields = [
 ] as const;
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const { cartItems, totalPrice, clearCart } = useCart();
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [successOrderId, setSuccessOrderId] = useState("");
 
   const {
     register,
@@ -83,7 +83,6 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
 
     try {
-      // The server reads products, variants and quantities from MongoDB.
       const result = await createOrderAction({
         shippingAddress: data.shippingAddress,
       });
@@ -98,7 +97,9 @@ export default function CheckoutPage() {
       }
 
       clearCart();
-      setSuccessOrderId(result.orderId);
+
+      // Open the dedicated order success page.
+      router.replace(`/orders/${result.orderId}/success`);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Something went wrong.",
@@ -129,29 +130,6 @@ export default function CheckoutPage() {
             className="mt-6 inline-block rounded-lg bg-white px-6 py-3 font-semibold text-black"
           >
             Login
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
-  if (successOrderId) {
-    return (
-      <main className="min-h-screen bg-zinc-950 p-8 text-white">
-        <div className="mx-auto max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-8 text-center">
-          <div className="text-5xl">✓</div>
-          <h1 className="mt-4 text-2xl font-bold">
-            Order Placed Successfully!
-          </h1>
-          <p className="mt-3 text-zinc-400">Your order has been created.</p>
-          <p className="mt-4 break-all text-sm text-zinc-500">
-            Order ID: {successOrderId}
-          </p>
-          <Link
-            href="/products"
-            className="mt-6 inline-block rounded-lg bg-white px-6 py-3 font-semibold text-black"
-          >
-            Continue Shopping
           </Link>
         </div>
       </main>
@@ -214,7 +192,7 @@ export default function CheckoutPage() {
                     />
 
                     {fieldError?.message && (
-                      <p className="mt-1 text-sm text-red-400">
+                      <p className="mt-1 text-sm text-red-400" role="alert">
                         {fieldError.message}
                       </p>
                     )}
@@ -224,7 +202,10 @@ export default function CheckoutPage() {
             </div>
 
             {error && (
-              <p className="rounded-lg bg-red-950/50 p-3 text-sm text-red-300">
+              <p
+                className="rounded-lg bg-red-950/50 p-3 text-sm text-red-300"
+                role="alert"
+              >
                 {error}
               </p>
             )}

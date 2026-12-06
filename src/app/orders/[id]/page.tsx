@@ -38,22 +38,32 @@ interface StatusHistoryEntry {
   changedAt: string;
 }
 
+interface ShippingAddress {
+  fullName?: string;
+  name?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  pincode?: string;
+  country?: string;
+}
+
 interface Order {
   _id: string;
+  orderNumber?: string;
   items: OrderItem[];
+  subtotal?: number;
+  shippingFee?: number;
+  total?: number;
   totalAmount: number;
+  paymentMethod?: "COD";
   status: OrderStatus;
   statusHistory: StatusHistoryEntry[];
   deliveredAt?: string;
   createdAt: string;
-  shippingAddress?: {
-    name?: string;
-    phone?: string;
-    address?: string;
-    city?: string;
-    state?: string;
-    pincode?: string;
-  };
+  shippingAddress?: ShippingAddress;
 }
 
 const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -69,6 +79,10 @@ const statusLabels: Record<OrderStatus, string> = {
   returned: "Returned",
   return_rejected: "Return Rejected",
 };
+
+function formatPrice(amount: number) {
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
 
 function getStatusStyle(status: OrderStatus) {
   switch (status) {
@@ -252,6 +266,18 @@ export default function OrderDetailsPage() {
   const showReturn = canRequestReturn(order);
   const deliveredDate = getDeliveredDate(order);
 
+  // Fallbacks keep older orders compatible with the updated page.
+  const subtotal =
+    order.subtotal ??
+    order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  const total = order.total ?? order.totalAmount;
+  const shippingFee = order.shippingFee ?? Math.max(0, total - subtotal);
+
+  const address = order.shippingAddress;
+  const fullName = address?.fullName || address?.name;
+  const postalCode = address?.postalCode || address?.pincode;
+
   return (
     <main className="min-h-screen bg-zinc-950 px-4 py-10 text-white sm:px-6">
       <div className="mx-auto max-w-4xl">
@@ -265,8 +291,12 @@ export default function OrderDetailsPage() {
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">Order Details</h1>
-            <p className="mt-2 break-all text-sm text-zinc-400">
-              Order ID: #{order._id}
+
+            <p className="mt-2 text-sm text-zinc-400">
+              Order Number:{" "}
+              <span className="font-semibold text-white">
+                {order.orderNumber || `#${order._id}`}
+              </span>
             </p>
           </div>
 
@@ -295,20 +325,13 @@ export default function OrderDetailsPage() {
             </div>
 
             <div>
-              <p className="text-sm text-zinc-400">Total Amount</p>
-              <p className="mt-1 text-xl font-bold text-white">
-                ₹{order.totalAmount.toLocaleString("en-IN")}
+              <p className="text-sm text-zinc-400">Payment Method</p>
+              <p className="mt-1 font-medium">
+                {order.paymentMethod === "COD"
+                  ? "Cash on Delivery (COD)"
+                  : order.paymentMethod || "Cash on Delivery (COD)"}
               </p>
             </div>
-
-            {deliveredDate && (
-              <div>
-                <p className="text-sm text-zinc-400">Delivered On</p>
-                <p className="mt-1 font-medium text-green-400">
-                  {deliveredDate.toLocaleDateString("en-IN")}
-                </p>
-              </div>
-            )}
           </div>
         </section>
 
@@ -346,44 +369,57 @@ export default function OrderDetailsPage() {
                     )}
 
                     <p className="mt-1 text-sm text-zinc-400">
-                      ₹{item.price.toLocaleString("en-IN")} × {item.quantity}
+                      {formatPrice(item.price)} × {item.quantity}
                     </p>
                   </div>
 
                   <p className="font-semibold">
-                    ₹{(item.price * item.quantity).toLocaleString("en-IN")}
+                    {formatPrice(item.price * item.quantity)}
                   </p>
                 </div>
               );
             })}
           </div>
+
+          <div className="mt-6 space-y-3 border-t border-zinc-800 pt-5 text-sm">
+            <div className="flex justify-between text-zinc-400">
+              <span>Subtotal</span>
+              <span className="text-white">{formatPrice(subtotal)}</span>
+            </div>
+
+            <div className="flex justify-between text-zinc-400">
+              <span>Shipping Fee</span>
+              <span className="text-green-400">
+                {shippingFee === 0 ? "Free" : formatPrice(shippingFee)}
+              </span>
+            </div>
+
+            <div className="flex justify-between border-t border-zinc-800 pt-4 text-base font-bold">
+              <span>Total</span>
+              <span>{formatPrice(total)}</span>
+            </div>
+          </div>
         </section>
 
-        {order.shippingAddress && (
+        {address && (
           <section className="mb-6 rounded-xl border border-zinc-800 bg-zinc-900 p-5">
             <h2 className="mb-4 text-lg font-semibold">Shipping Address</h2>
 
             <div className="space-y-1 text-sm text-zinc-300">
-              {order.shippingAddress.name && (
-                <p className="font-medium text-white">
-                  {order.shippingAddress.name}
-                </p>
+              {fullName && (
+                <p className="font-semibold text-white">{fullName}</p>
               )}
-              {order.shippingAddress.phone && (
-                <p>Phone: {order.shippingAddress.phone}</p>
-              )}
-              {order.shippingAddress.address && (
-                <p>{order.shippingAddress.address}</p>
-              )}
+
+              {address.phone && <p>Phone: {address.phone}</p>}
+              {address.address && <p>{address.address}</p>}
+
               <p>
-                {[
-                  order.shippingAddress.city,
-                  order.shippingAddress.state,
-                  order.shippingAddress.pincode,
-                ]
+                {[address.city, address.state, postalCode]
                   .filter(Boolean)
                   .join(", ")}
               </p>
+
+              {address.country && <p>{address.country}</p>}
             </div>
           </section>
         )}

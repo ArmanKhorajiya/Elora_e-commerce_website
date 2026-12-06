@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 type OrderStatus =
@@ -14,8 +14,10 @@ type OrderStatus =
   | "returned"
   | "return_rejected";
 
+type OrderFilter = "all" | "active" | "delivered" | "cancelled" | "returns";
+
 interface OrderItem {
-  product: string;
+  product: string | { _id: string };
   name: string;
   price: number;
   quantity: number;
@@ -32,7 +34,11 @@ interface StatusHistoryEntry {
 
 interface Order {
   _id: string;
+  orderNumber?: string;
   items: OrderItem[];
+  subtotal?: number;
+  shippingFee?: number;
+  total?: number;
   totalAmount: number;
   status: OrderStatus;
   statusHistory: StatusHistoryEntry[];
@@ -78,26 +84,29 @@ const statusLabels: Record<OrderStatus, string> = {
   return_rejected: "Return Rejected",
 };
 
+const filters: { value: OrderFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "returns", label: "Returns" },
+];
+
 function getStatusStyle(status: OrderStatus) {
   switch (status) {
     case "delivered":
     case "returned":
       return "bg-green-500/10 text-green-400";
-
     case "cancelled":
     case "rejected":
     case "return_rejected":
       return "bg-red-500/10 text-red-400";
-
     case "shipped":
       return "bg-blue-500/10 text-blue-400";
-
     case "confirmed":
       return "bg-purple-500/10 text-purple-400";
-
     case "return_requested":
       return "bg-orange-500/10 text-orange-400";
-
     default:
       return "bg-yellow-500/10 text-yellow-400";
   }
@@ -161,16 +170,54 @@ function ReviewStars({
   );
 }
 
+function matchesFilter(order: Order, filter: OrderFilter) {
+  switch (filter) {
+    case "active":
+      return ["pending", "confirmed", "shipped"].includes(order.status);
+
+    case "delivered":
+      return order.status === "delivered";
+
+    case "cancelled":
+      return ["cancelled", "rejected"].includes(order.status);
+
+    case "returns":
+      return ["return_requested", "returned", "return_rejected"].includes(
+        order.status,
+      );
+
+    default:
+      return true;
+  }
+}
+
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [reviews, setReviews] = useState<Record<string, Review[]>>({});
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [comments, setComments] = useState<Record<string, string>>({});
+  const [activeFilter, setActiveFilter] = useState<OrderFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [submittingReview, setSubmittingReview] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState("");
+
+  const filteredOrders = useMemo(
+    () => orders.filter((order) => matchesFilter(order, activeFilter)),
+    [orders, activeFilter],
+  );
+
+  const filterCounts = useMemo(() => {
+    return {
+      all: orders.length,
+      active: orders.filter((order) => matchesFilter(order, "active")).length,
+      delivered: orders.filter((order) => order.status === "delivered").length,
+      cancelled: orders.filter((order) => matchesFilter(order, "cancelled"))
+        .length,
+      returns: orders.filter((order) => matchesFilter(order, "returns")).length,
+    };
+  }, [orders]);
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -327,6 +374,7 @@ export default function OrdersPage() {
       }
 
       setActionMessage("Your review was submitted successfully.");
+
       setRatings((previous) => {
         const updated = { ...previous };
         delete updated[reviewKey];
@@ -391,8 +439,35 @@ export default function OrdersPage() {
         </div>
 
         {actionMessage && (
-          <div className="mb-6 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-200">
+          <div
+            role="alert"
+            className="mb-6 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-200"
+          >
             {actionMessage}
+          </div>
+        )}
+
+        {orders.length > 0 && (
+          <div className="mb-6 flex flex-wrap gap-2">
+            {filters.map((filter) => {
+              const selected = activeFilter === filter.value;
+
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  onClick={() => setActiveFilter(filter.value)}
+                  aria-pressed={selected}
+                  className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
+                    selected
+                      ? "border-indigo-500 bg-indigo-600 text-white"
+                      : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:bg-zinc-800"
+                  }`}
+                >
+                  {filter.label} ({filterCounts[filter.value]})
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -409,15 +484,33 @@ export default function OrdersPage() {
               Browse Products
             </Link>
           </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-10 text-center">
+            <h2 className="text-xl font-semibold">No matching orders</h2>
+            <p className="mt-2 text-zinc-400">
+              There are no orders in this category.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveFilter("all")}
+              className="mt-5 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-500"
+            >
+              Show All Orders
+            </button>
+          </div>
         ) : (
           <div className="space-y-6">
-            {orders.map((order) => {
+            {filteredOrders.map((order) => {
               const deliveredDate = getDeliveredDate(order);
               const showCancel =
                 order.status === "pending" || order.status === "confirmed";
               const showReturn = canRequestReturn(order);
               const isUpdating = updatingOrderId === order._id;
               const orderReviews = reviews[order._id] || [];
+              const itemCount = order.items.reduce(
+                (sum, item) => sum + item.quantity,
+                0,
+              );
 
               return (
                 <section
@@ -426,8 +519,11 @@ export default function OrdersPage() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 p-5">
                     <div>
-                      <p className="text-sm text-zinc-400">Order ID</p>
-                      <p className="mt-1 break-all font-medium">#{order._id}</p>
+                      <p className="text-sm text-zinc-400">Order Number</p>
+                      <p className="mt-1 break-all font-semibold">
+                        {order.orderNumber || `#${order._id}`}
+                      </p>
+
                       <p className="mt-2 text-sm text-zinc-400">
                         Placed on{" "}
                         {new Date(order.createdAt).toLocaleDateString("en-IN", {
@@ -435,6 +531,10 @@ export default function OrdersPage() {
                           month: "short",
                           year: "numeric",
                         })}
+                      </p>
+
+                      <p className="mt-1 text-sm text-zinc-400">
+                        {itemCount} item(s)
                       </p>
                     </div>
 
@@ -446,8 +546,12 @@ export default function OrdersPage() {
                       >
                         {statusLabels[order.status] || order.status}
                       </span>
+
                       <p className="mt-2 text-lg font-bold">
-                        ₹{order.totalAmount.toLocaleString("en-IN")}
+                        ₹
+                        {(order.total ?? order.totalAmount).toLocaleString(
+                          "en-IN",
+                        )}
                       </p>
                     </div>
                   </div>
