@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 
 import connectDB from "@/lib/mongodb";
@@ -10,6 +11,7 @@ interface CategoryData {
 }
 
 export default async function CategoriesPage() {
+  await connection();
   await connectDB();
 
   const categoryData = (await Product.aggregate([
