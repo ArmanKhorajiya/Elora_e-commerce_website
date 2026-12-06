@@ -1,60 +1,29 @@
-import { connection } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Product from "@/models/Product";
-import ProductFilters from "@/components/products/ProductFilters";
+import { Suspense } from "react";
+import ProductsSidebar from "@/components/products/ProductsSidebar";
 
 interface ProductsLayoutProps {
   children: React.ReactNode;
 }
 
-export default async function ProductsLayout({
-  children,
-}: ProductsLayoutProps) {
-  await connection();
-  await connectDB();
-
-  const [categoryData, subCategoryData, brandData, priceData] =
-    await Promise.all([
-      Product.distinct("category", { isActive: true }),
-      Product.distinct("subCategory", { isActive: true }),
-      Product.distinct("brand", { isActive: true }),
-      Product.aggregate([
-        { $match: { isActive: true } },
-        {
-          $group: {
-            _id: null,
-            minPrice: { $min: "$price" },
-            maxPrice: { $max: "$price" },
-          },
-        },
-      ]),
-    ]);
-
-  const categories = categoryData.filter(
-    (value): value is string => typeof value === "string" && value.length > 0,
+function SidebarFallback() {
+  return (
+    <div className="w-full animate-pulse rounded-xl border border-gray-200 bg-white p-5">
+      <div className="mb-5 h-6 w-32 rounded bg-gray-200" />
+      <div className="mb-4 h-10 rounded bg-gray-100" />
+      <div className="mb-4 h-10 rounded bg-gray-100" />
+      <div className="mb-4 h-10 rounded bg-gray-100" />
+      <div className="h-24 rounded bg-gray-100" />
+    </div>
   );
+}
 
-  const subCategories = subCategoryData.filter(
-    (value): value is string => typeof value === "string" && value.length > 0,
-  );
-
-  const brands = brandData.filter(
-    (value): value is string => typeof value === "string" && value.length > 0,
-  );
-
-  const minProductPrice = priceData[0]?.minPrice ?? 0;
-  const maxProductPrice = priceData[0]?.maxPrice ?? 0;
-
+export default function ProductsLayout({ children }: ProductsLayoutProps) {
   return (
     <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="w-full">
-        <ProductFilters
-          categories={categories}
-          subCategories={subCategories}
-          brands={brands}
-          minProductPrice={minProductPrice}
-          maxProductPrice={maxProductPrice}
-        />
+        <Suspense fallback={<SidebarFallback />}>
+          <ProductsSidebar />
+        </Suspense>
       </aside>
 
       <main className="min-w-0">{children}</main>

@@ -7,7 +7,6 @@ import type { Product as ProductType } from "@/types/product";
 
 // Revalidate the homepage every 60 seconds.
 
-
 export default async function HomePage() {
   await connectDB();
 
@@ -28,8 +27,8 @@ export default async function HomePage() {
     return {
       ...product,
       _id: product._id.toString(),
-      createdAt: new Date(product.createdAt).toISOString(),
-      updatedAt: new Date(product.updatedAt).toISOString(),
+      createdAt: product.createdAt.toISOString(),
+      updatedAt: product.updatedAt.toISOString(),
     } as ProductType;
   }
 
