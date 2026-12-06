@@ -9,10 +9,9 @@ import type { z } from "zod";
 import { useCart } from "@/content/CartContext";
 import { createOrderAction } from "@/actions/order.actions";
 import { createOrderSchema } from "@/lib/validations/order";
+import { createCheckoutOrderSchema } from "@/lib/validations/order";
 
-const checkoutFormSchema = createOrderSchema.pick({
-  shippingAddress: true,
-});
+const checkoutFormSchema = createCheckoutOrderSchema;
 
 type CheckoutFormData = z.infer<typeof checkoutFormSchema>;
 
@@ -84,12 +83,8 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
 
     try {
+      // The server reads products, variants and quantities from MongoDB.
       const result = await createOrderAction({
-        items: cartItems.map((item) => ({
-          productId: item.product._id,
-          variant: item.variant || "",
-          quantity: item.quantity,
-        })),
         shippingAddress: data.shippingAddress,
       });
 

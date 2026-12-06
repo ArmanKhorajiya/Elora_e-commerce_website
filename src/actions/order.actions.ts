@@ -4,10 +4,12 @@ import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
 
 import connectDB from "@/lib/mongodb";
+import Cart from "@/models/Cart";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { createOrderSchema } from "@/lib/validations/order";
+import { createCheckoutOrderSchema } from "@/lib/validations/order";
 
 export type CreateOrderActionResult = {
   success: boolean;
@@ -29,58 +31,69 @@ export async function createOrderAction(
       };
     }
 
-    const validation = createOrderSchema.safeParse(input);
+    const validation = createCheckoutOrderSchema.safeParse(input);
 
     if (!validation.success) {
       return {
         success: false,
-        message: "Invalid order details. Please check your information.",
+        message: "Invalid shipping address. Please check your information.",
         fieldErrors: validation.error.flatten().fieldErrors,
       };
     }
 
     await connectDB();
 
-    const { items, shippingAddress } = validation.data;
-
-    // Combine quantities by product ID and variant.
-    const itemMap = new Map<
-      string,
-      { productId: string; variant: string; quantity: number }
-    >();
-
-    // Track total stock required for each product.
-    const stockMap = new Map<string, number>();
-
-    for (const item of items) {
-      const variant = item.variant ?? "";
-      const itemKey = `${item.productId}::${variant}`;
-
-      const existingItem = itemMap.get(itemKey);
-
-      if (existingItem) {
-        existingItem.quantity += item.quantity;
-      } else {
-        itemMap.set(itemKey, {
-          productId: item.productId,
-          variant,
-          quantity: item.quantity,
-        });
-      }
-
-      stockMap.set(
-        item.productId,
-        (stockMap.get(item.productId) ?? 0) + item.quantity,
-      );
-    }
-
-    const productIds = [...stockMap.keys()];
+    const { shippingAddress } = validation.data;
     const session = await mongoose.startSession();
 
     let createdOrderId: string | null = null;
 
     try {
       await session.withTransaction(async () => {
+        // Always read the cart from MongoDB, never trust browser cart items.
+        const cart = await Cart.findOne({ user: user.id }).session(session);
+
+        if (!cart || cart.items.length === 0) {
+          throw new Error("Your cart is empty. Add products before checkout.");
+        }
+
+        // Combine quantities by product ID and variant.
+        const itemMap = new Map<
+          string,
+          {
+            productId: string;
+            variant: string;
+            quantity: number;
+          }
+        >();
+
+        const stockMap = new Map<string, number>();
+
+        for (const item of cart.items) {
+          const productId = item.product.toString();
+          const variant = item.variant ?? "";
+          const itemKey = JSON.stringify([productId, variant]);
+
+          const existingItem = itemMap.get(itemKey);
+
+          if (existingItem) {
+            existingItem.quantity += item.quantity;
+          } else {
+            itemMap.set(itemKey, {
+              productId,
+              variant,
+              quantity: item.quantity,
+            });
+          }
+
+          stockMap.set(
+            productId,
+            (stockMap.get(productId) ?? 0) + item.quantity,
+          );
+        }
+
+        const productIds = [...stockMap.keys()];
+
         const products = await Product.find({
           _id: {
             $in: productIds.map((id) => new mongoose.Types.ObjectId(id)),
@@ -89,7 +102,7 @@ export async function createOrderAction(
         }).session(session);
 
         if (products.length !== productIds.length) {
-          throw new Error("One or more products are unavailable.");
+          throw new Error("One or more products in your cart are unavailable.");
         }
 
         const productMap = new Map(
@@ -99,7 +112,7 @@ export async function createOrderAction(
         const orderItems = [];
         let totalAmount = 0;
 
-        // Validate each selected variant and build separate order items.
+        // Validate variants and calculate prices using database products.
         for (const item of itemMap.values()) {
           const product = productMap.get(item.productId);
 
@@ -121,21 +134,19 @@ export async function createOrderAction(
             );
           }
 
-          const price = product.price;
-
-          totalAmount += price * item.quantity;
+          totalAmount += product.price * item.quantity;
 
           orderItems.push({
             product: product._id,
             name: product.name,
             variant: item.variant,
-            price,
+            price: product.price,
             quantity: item.quantity,
             image: product.images[0] ?? "",
           });
         }
 
-        // Verify shared stock across all variants.
+        // Check total stock required across all variants of each product.
         for (const [productId, quantity] of stockMap) {
           const product = productMap.get(productId);
 
@@ -188,6 +199,13 @@ export async function createOrderAction(
           { session },
         );
 
+        // Clear the database cart only after the order is created.
+        await Cart.updateOne(
+          { _id: cart._id },
+          { $set: { items: [] } },
+          { session },
+        );
+
         createdOrderId = order._id.toString();
       });
     } finally {
@@ -201,6 +219,7 @@ export async function createOrderAction(
       };
     }
 
+    revalidatePath("/cart");
     revalidatePath("/orders");
     revalidatePath("/admin/orders");
     revalidatePath("/admin");
@@ -215,6 +234,7 @@ export async function createOrderAction(
       error instanceof Error ? error.message : "Failed to create order.";
 
     const isExpectedError =
+      message.includes("cart is empty") ||
       message.includes("unavailable") ||
       message.includes("Insufficient stock") ||
       message.includes("Stock changed") ||
