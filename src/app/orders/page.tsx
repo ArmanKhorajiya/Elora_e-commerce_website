@@ -20,6 +20,7 @@ interface OrderItem {
   price: number;
   quantity: number;
   image: string;
+  variant?: string;
 }
 
 interface StatusHistoryEntry {
@@ -471,6 +472,13 @@ export default function OrdersPage() {
                               <p className="truncate font-medium">
                                 {item.name}
                               </p>
+
+                              {item.variant && (
+                                <p className="mt-1 text-sm text-indigo-300">
+                                  Variant: {item.variant}
+                                </p>
+                              )}
+
                               <p className="mt-1 text-sm text-zinc-400">
                                 ₹{item.price.toLocaleString("en-IN")} ×{" "}
                                 {item.quantity}
