@@ -17,7 +17,6 @@ import { useCartStore } from "@/lib/stores/cart.store";
 function EloraWordmark() {
   return (
     <div className="relative flex items-center">
-      {/* Subtle champagne ambient glow on hover */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute -inset-x-3 -inset-y-1.5 rounded-full bg-[#C5A880]/0 blur-md transition-all duration-500 group-hover:bg-[#C5A880]/12"
@@ -209,6 +208,7 @@ export default function Navbar() {
 
   const authLoading = status === "loading";
   const isAdmin = user?.role === "admin";
+  const wishlistCount = user ? wishlistIds.length : 0;
 
   useEffect(() => {
     function handleScroll() {
@@ -361,6 +361,7 @@ export default function Navbar() {
 
   function isActive(href: string) {
     if (href === "/") return pathname === "/";
+    if (href === "/admin") return pathname === "/admin";
     if (href === "/products?sort=newest") return false;
     if (href === "/products") return pathname === "/products";
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -480,7 +481,6 @@ export default function Navbar() {
                 <SearchIcon />
               </button>
 
-              {/* Quick Suggestions Popover when search is open & empty */}
               {searchOpen && !searchInput.trim() && (
                 <div className="absolute right-0 top-12 w-64 rounded-md border border-[#C5A880]/25 bg-[#0D162B]/98 p-3 shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md">
                   <p className="mb-2 text-[9.5px] font-semibold tracking-[0.2em] text-[#FBF9F4]/45 uppercase">
@@ -508,15 +508,15 @@ export default function Navbar() {
               <Link
                 href="/wishlist"
                 title="Wishlist"
-                aria-label={`Wishlist, ${wishlistIds.length} items`}
+                aria-label={`Wishlist, ${wishlistCount} items`}
                 className={iconLinkClass}
               >
                 <span className="transition-transform duration-300 group-hover/icon:scale-110">
                   <HeartIcon />
                 </span>
-                {wishlistIds.length > 0 && (
+                {wishlistCount > 0 && (
                   <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C5A880] px-1 text-[9px] font-bold text-[#0A1124] transition-transform duration-300 group-hover/icon:scale-110">
-                    {wishlistIds.length}
+                    {wishlistCount}
                   </span>
                 )}
               </Link>
@@ -550,7 +550,6 @@ export default function Navbar() {
               ref={accountMenuContainerRef}
               className="relative flex items-center gap-2.5"
             >
-              {/* Interactive Account Trigger (Desktop Popover + Direct Mobile Profile) */}
               <button
                 type="button"
                 onClick={() => {
@@ -567,7 +566,6 @@ export default function Navbar() {
                 <ChevronDownIcon open={accountMenuOpen} />
               </button>
 
-              {/* Account Dropdown Popover */}
               {accountMenuOpen && (
                 <div className="absolute right-0 top-12 w-56 rounded-md border border-[#C5A880]/30 bg-[#0D162B]/98 py-2 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur-md">
                   <div className="border-b border-[#C5A880]/15 px-4 py-2.5">
@@ -610,7 +608,7 @@ export default function Navbar() {
                           onClick={() => setAccountMenuOpen(false)}
                           className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
                         >
-                          Saved Wishlist ({wishlistIds.length})
+                          Saved Wishlist ({wishlistCount})
                         </Link>
                       </>
                     )}
