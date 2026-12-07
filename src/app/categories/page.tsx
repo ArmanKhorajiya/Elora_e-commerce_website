@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 
@@ -10,7 +11,7 @@ interface CategoryData {
   subCategories: string[];
 }
 
-export default async function CategoriesPage() {
+async function CategoriesContent() {
   await connection();
   await connectDB();
 
@@ -132,5 +133,36 @@ export default async function CategoriesPage() {
         )}
       </div>
     </main>
+  );
+}
+
+function CategoriesLoading() {
+  return (
+    <main className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-10">
+          <div className="h-4 w-40 animate-pulse rounded bg-gray-200" />
+          <div className="mt-4 h-10 w-64 animate-pulse rounded bg-gray-200" />
+          <div className="mt-4 h-5 max-w-xl animate-pulse rounded bg-gray-200" />
+        </div>
+
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-white"
+            />
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default function CategoriesPage() {
+  return (
+    <Suspense fallback={<CategoriesLoading />}>
+      <CategoriesContent />
+    </Suspense>
   );
 }

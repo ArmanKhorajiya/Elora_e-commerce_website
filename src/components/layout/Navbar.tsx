@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 
 import { useWishlist } from "@/content/WishlistContext";
@@ -15,14 +14,192 @@ import {
 } from "@/content/CartContext";
 import { useCartStore } from "@/lib/stores/cart.store";
 
+function EloraWordmark() {
+  return (
+    <div className="relative flex items-center">
+      {/* Subtle champagne ambient glow on hover */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-3 -inset-y-1.5 rounded-full bg-[#C5A880]/0 blur-md transition-all duration-500 group-hover:bg-[#C5A880]/12"
+      />
+      <svg
+        viewBox="0 0 350 78"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="relative h-9 w-auto text-[#C5A880] transition-colors duration-300 group-hover:text-[#FBF9F4] sm:h-10 md:h-11"
+        aria-hidden="true"
+      >
+        {/* E */}
+        <path
+          d="M49 19.5v39h23c5 0 7.5-2 8-5h3c-.5 5-1.5 8.5-2.5 10H31V14.5h45.5c1-1.5 1.5-5 2.5-9h3c-.5 3-3 5-8 5H49Zm0 16h13c3.5 0 5-1.5 5.5-3.5h3c-.5 3.5-1.5 6.5-2 8h-19.5"
+          fill="currentColor"
+        />
+        {/* L */}
+        <path
+          d="M102 14.5V58.5h23.5c4.5 0 7-1.5 7.5-4h3.5c-.5 4-1.5 7-2 9h-44V14.5h11.5"
+          fill="currentColor"
+        />
+        {/* O */}
+        <path
+          d="M172.5 12.5c16.5 0 28.5 11 28.5 26.5s-12 26.5-28.5 26.5c-16.5 0-28.5-11-28.5-26.5S156 12.5 172.5 12.5Zm0 4.5c-11.5 0-16.5 9-16.5 22s5 22 16.5 22 16.5-9 16.5-22-5-22-16.5-22Z"
+          fill="currentColor"
+        />
+        {/* R */}
+        <path
+          d="M228 14.5v49h-11.5V14.5H238c9.5 0 16 4.5 16 12.5 0 6.5-4 10.5-10.5 12.5 5 1.5 7 4.5 8.5 10.5 2 7 5.5 11.5 8.5 13.5l1.5.5V64c-3.5-1.5-6.5-6.5-8.5-13.5-2-6.5-5-9.5-11.5-9.5H228Zm0 23.5h9c4.5 0 7.5-2.5 7.5-7s-3-7-7.5-7h-9v14Z"
+          fill="currentColor"
+        />
+        {/* A */}
+        <path
+          d="M298.5 14.5h3l23 49h-11.5l-4-9.5H283l-4 9.5H268l23.5-49c2-5.5 5.5-5.5 7 0Zm-11.5 32H307l-9.5-23-10.5 23Z"
+          fill="currentColor"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5">
+      <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="m16 16 4 4"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ClearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
+      <path
+        d="M6 6l12 12M18 6L6 18"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function HeartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+      <path
+        d="M20.8 8.8c0 4.2-8.8 10-8.8 10s-8.8-5.8-8.8-10a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function BagIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+      <path
+        d="M5 8h14l0.8 13H4.2L5 8Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 8.5V6a3 3 0 0 1 6 0v2.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function UserIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+      <circle cx="12" cy="7.5" r="3" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M5 19.5a7 7 0 0 1 14 0"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ChevronDownIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={`h-3.5 w-3.5 transition-transform duration-300 ${
+        open ? "rotate-180" : "rotate-0"
+      }`}
+    >
+      <path
+        d="m6 9 6 6 6-6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-5.5 w-5.5">
+      {open ? (
+        <path
+          d="M6 6l12 12M18 6L6 18"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      ) : (
+        <path
+          d="M4 7h16M4 12h16M4 17h16"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+}
+
+const QUICK_SEARCH_TAGS = [
+  { label: "New Arrivals", href: "/products?sort=newest" },
+  { label: "All Products", href: "/products" },
+  { label: "Categories", href: "/categories" },
+];
+
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
 
   const { wishlistIds } = useWishlist();
   const { totalQuantity } = useCart();
   const { data: session, status } = useSession();
 
   const [loggingOut, setLoggingOut] = useState(false);
+  const [searchInput, setSearchInput] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  const desktopSearchContainerRef = useRef<HTMLDivElement | null>(null);
+  const desktopSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const accountMenuContainerRef = useRef<HTMLDivElement | null>(null);
 
   const user =
     session?.user &&
@@ -31,6 +208,91 @@ export default function Navbar() {
       : null;
 
   const authLoading = status === "loading";
+  const isAdmin = user?.role === "admin";
+
+  useEffect(() => {
+    function handleScroll() {
+      const y = window.scrollY;
+      setScrolled(y > 16);
+
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0) {
+        setScrollProgress(Math.min(100, Math.max(0, (y / docHeight) * 100)));
+      } else {
+        setScrollProgress(0);
+      }
+    }
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      desktopSearchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+        setAccountMenuOpen(false);
+        setMobileMenuOpen(false);
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const isTypingField =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable;
+
+      if (
+        !isAdmin &&
+        ((event.key === "/" && !isTypingField) ||
+          ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k"))
+      ) {
+        event.preventDefault();
+        setAccountMenuOpen(false);
+        setSearchOpen(true);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isAdmin]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+      if (
+        searchOpen &&
+        desktopSearchContainerRef.current &&
+        !desktopSearchContainerRef.current.contains(target)
+      ) {
+        setSearchOpen(false);
+      }
+      if (
+        accountMenuOpen &&
+        accountMenuContainerRef.current &&
+        !accountMenuContainerRef.current.contains(target)
+      ) {
+        setAccountMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [searchOpen, accountMenuOpen]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setAccountMenuOpen(false);
+    setSearchOpen(false);
+  }, [pathname]);
 
   const initials =
     user?.name
@@ -68,152 +330,441 @@ export default function Navbar() {
     }
   }
 
-  const linkClass = (href: string) => {
-    const active =
-      pathname === href ||
-      (href !== "/products" && pathname.startsWith(`${href}/`));
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-    return `rounded-lg px-3 py-2 text-sm font-semibold transition ${
-      active
-        ? "bg-[#F1E9D9] text-[#9B7842]"
-        : "text-[#344054] hover:bg-[#F5F1E9] hover:text-[#9B7842]"
-    }`;
-  };
+    const search = searchInput.trim();
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+
+    if (search) {
+      router.push(`/products?search=${encodeURIComponent(search)}`);
+    } else {
+      router.push("/products");
+    }
+  }
+
+  const navLinks = isAdmin
+    ? [
+        { label: "DASHBOARD", href: "/admin" },
+        { label: "MANAGE PRODUCTS", href: "/admin/products" },
+        { label: "MANAGE ORDERS", href: "/admin/orders" },
+        { label: "ANALYTICS", href: "/admin/analytics" },
+      ]
+    : [
+        { label: "HOME", href: "/" },
+        { label: "SHOP", href: "/products" },
+        { label: "CATEGORIES", href: "/categories" },
+        { label: "NEW ARRIVALS", href: "/products?sort=newest" },
+        { label: "ABOUT", href: "/about" },
+      ];
+
+  function isActive(href: string) {
+    if (href === "/") return pathname === "/";
+    if (href === "/products?sort=newest") return false;
+    if (href === "/products") return pathname === "/products";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  const iconLinkClass =
+    "group/icon relative flex h-10 w-10 items-center justify-center rounded-full text-[#FBF9F4]/85 transition-all duration-300 hover:bg-[#C5A880]/15 hover:text-[#C5A880] active:scale-95 focus:outline-none focus:ring-1 focus:ring-[#C5A880]/40";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E8DFD0] bg-[#FBF9F4]/95 shadow-sm backdrop-blur-md">
-      <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-6 lg:px-10">
-        {/* Brand */}
+    <header
+      className={`sticky top-0 z-50 border-b transition-all duration-300 backdrop-blur-md ${
+        scrolled
+          ? "border-[#C5A880]/30 bg-[#0A1124]/98 shadow-[0_10px_34px_rgba(0,0,0,0.42)]"
+          : "border-[#C5A880]/20 bg-[#0A1124]/92 shadow-[0_6px_28px_rgba(0,0,0,0.25)]"
+      }`}
+    >
+      {/* Single-Row Flagship Bar */}
+      <div
+        className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-all duration-300 sm:px-6 lg:px-12 ${
+          scrolled ? "h-19 sm:h-20" : "h-20 sm:h-22"
+        }`}
+      >
+        {/* Left: Brand Wordmark */}
         <Link
-          href={user?.role === "admin" ? "/admin" : "/products"}
-          className="flex shrink-0 items-center"
-          aria-label="ZENVORA Home"
+          href={isAdmin ? "/admin" : "/"}
+          aria-label="ELORA Home"
+          onClick={() => setMobileMenuOpen(false)}
+          className="group flex shrink-0 items-center py-1 focus:outline-none"
         >
-          <Image
-            src="/zenvora_logo.png"
-            alt="ZENVORA"
-            width={180}
-            height={80}
-            priority
-            className="h-14 w-auto object-contain"
-          />
+          <EloraWordmark />
         </Link>
 
-        {/* Navigation Links */}
-        <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2">
-          <Link href="/products" className={linkClass("/products")}>
-            Products
-          </Link>
+        {/* Center: Inline Navigation Links (Desktop) */}
+        <nav
+          aria-label="Main navigation"
+          className="hidden items-center gap-7 lg:flex xl:gap-9"
+        >
+          {navLinks.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`group relative py-2 text-[11.5px] font-semibold tracking-[0.22em] transition-colors duration-300 uppercase ${
+                  active
+                    ? "text-[#C5A880]"
+                    : "text-[#FBF9F4]/80 hover:text-[#C5A880]"
+                }`}
+              >
+                {link.label}
+                <span
+                  className={`absolute bottom-0 left-0 right-0 h-0.5 origin-center bg-[#C5A880] transition-transform duration-300 ease-out ${
+                    active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                  }`}
+                />
+              </Link>
+            );
+          })}
+        </nav>
 
-          {user?.role !== "admin" && (
-            <Link href="/cart" className={linkClass("/cart")}>
-              Cart
-              {totalQuantity > 0 && (
-                <span className="ml-1.5 rounded-full bg-[#A88958] px-2 py-0.5 text-xs text-white">
-                  {totalQuantity}
-                </span>
+        {/* Right: Expandable Search + Actions + Auth */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          {!isAdmin && (
+            <div
+              ref={desktopSearchContainerRef}
+              className="relative hidden items-center md:flex"
+            >
+              <div
+                className={`flex items-center overflow-hidden rounded-full border transition-all duration-300 ${
+                  searchOpen
+                    ? "mr-1 w-64 border-[#C5A880]/55 bg-[#111B33] px-3.5 py-2 opacity-100"
+                    : "w-0 border-transparent bg-transparent px-0 py-0 opacity-0"
+                }`}
+              >
+                <form
+                  onSubmit={handleSearch}
+                  className="flex w-full items-center gap-1.5"
+                >
+                  <input
+                    ref={desktopSearchInputRef}
+                    type="search"
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    placeholder="Search ELORA... (/)"
+                    aria-label="Search products"
+                    className="w-full min-w-0 bg-transparent text-xs text-[#FBF9F4] placeholder:text-[#FBF9F4]/40 focus:outline-none"
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchInput("");
+                        desktopSearchInputRef.current?.focus();
+                      }}
+                      aria-label="Clear search query"
+                      className="shrink-0 text-[#FBF9F4]/50 transition-colors hover:text-[#C5A880]"
+                    >
+                      <ClearIcon />
+                    </button>
+                  )}
+                </form>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  setSearchOpen((prev) => !prev);
+                }}
+                aria-label="Toggle search bar"
+                aria-expanded={searchOpen}
+                title="Search (Press /)"
+                className={`${iconLinkClass} ${
+                  searchOpen ? "bg-[#C5A880]/15 text-[#C5A880]" : ""
+                }`}
+              >
+                <SearchIcon />
+              </button>
+
+              {/* Quick Suggestions Popover when search is open & empty */}
+              {searchOpen && !searchInput.trim() && (
+                <div className="absolute right-0 top-12 w-64 rounded-md border border-[#C5A880]/25 bg-[#0D162B]/98 p-3 shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md">
+                  <p className="mb-2 text-[9.5px] font-semibold tracking-[0.2em] text-[#FBF9F4]/45 uppercase">
+                    Quick Explore
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_SEARCH_TAGS.map((tag) => (
+                      <Link
+                        key={tag.href}
+                        href={tag.href}
+                        onClick={() => setSearchOpen(false)}
+                        className="rounded-full border border-[#C5A880]/30 bg-[#111B33] px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#FBF9F4]/85 transition-colors hover:border-[#C5A880] hover:text-[#C5A880]"
+                      >
+                        {tag.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               )}
-            </Link>
+            </div>
           )}
 
-          {user?.role === "user" && (
+          {!isAdmin && (
             <>
-              <Link href="/wishlist" className={linkClass("/wishlist")}>
-                Wishlist
+              <Link
+                href="/wishlist"
+                title="Wishlist"
+                aria-label={`Wishlist, ${wishlistIds.length} items`}
+                className={iconLinkClass}
+              >
+                <span className="transition-transform duration-300 group-hover/icon:scale-110">
+                  <HeartIcon />
+                </span>
                 {wishlistIds.length > 0 && (
-                  <span className="ml-1.5 rounded-full bg-[#A88958] px-2 py-0.5 text-xs text-white">
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C5A880] px-1 text-[9px] font-bold text-[#0A1124] transition-transform duration-300 group-hover/icon:scale-110">
                     {wishlistIds.length}
                   </span>
                 )}
               </Link>
 
-              <Link href="/orders" className={linkClass("/orders")}>
-                My Orders
+              <Link
+                href="/cart"
+                title="Shopping Bag"
+                aria-label={`Shopping bag, ${totalQuantity} items`}
+                className={iconLinkClass}
+              >
+                <span className="transition-transform duration-300 group-hover/icon:scale-110">
+                  <BagIcon />
+                </span>
+                {totalQuantity > 0 && (
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C5A880] px-1 text-[9px] font-bold text-[#0A1124] transition-transform duration-300 group-hover/icon:scale-110">
+                    {totalQuantity}
+                  </span>
+                )}
               </Link>
             </>
           )}
 
-          {user?.role === "admin" && (
-            <>
-              <Link
-                href="/admin/products"
-                className={linkClass("/admin/products")}
-              >
-                Manage Products
-              </Link>
+          <div className="mx-1.5 hidden h-6 w-px bg-[#C5A880]/20 sm:block" />
 
-              <Link href="/admin/orders" className={linkClass("/admin/orders")}>
-                Manage Orders
-              </Link>
-
-              <Link
-                href="/admin/analytics"
-                className={linkClass("/admin/analytics")}
-              >
-                Analytics
-              </Link>
-            </>
-          )}
-        </div>
-
-        {/* Account Actions */}
-        <div className="flex shrink-0 items-center gap-3">
           {authLoading ? (
-            <span className="text-sm text-[#667085]">Checking...</span>
+            <span className="px-2 text-[10px] tracking-[0.18em] text-[#FBF9F4]/50 uppercase">
+              Checking...
+            </span>
           ) : user ? (
-            <>
-              <Link
-                href="/profile"
-                title="My Profile"
-                aria-label="My Profile"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D8C8AC] bg-[#F1E9D9] text-sm font-bold text-[#80633A] transition hover:bg-[#E9DDC8]"
+            <div
+              ref={accountMenuContainerRef}
+              className="relative flex items-center gap-2.5"
+            >
+              {/* Interactive Account Trigger (Desktop Popover + Direct Mobile Profile) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setAccountMenuOpen((prev) => !prev);
+                }}
+                aria-label="Account menu"
+                aria-expanded={accountMenuOpen}
+                className="flex items-center gap-1.5 rounded-full border border-[#C5A880]/50 bg-[#C5A880]/15 py-1 pl-1 pr-2 text-[#C5A880] transition-all duration-300 hover:border-[#C5A880] hover:bg-[#C5A880]/25 focus:outline-none"
               >
-                {initials}
-              </Link>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#C5A880]/20 text-xs font-bold tracking-wider text-[#C5A880]">
+                  {initials}
+                </span>
+                <ChevronDownIcon open={accountMenuOpen} />
+              </button>
+
+              {/* Account Dropdown Popover */}
+              {accountMenuOpen && (
+                <div className="absolute right-0 top-12 w-56 rounded-md border border-[#C5A880]/30 bg-[#0D162B]/98 py-2 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur-md">
+                  <div className="border-b border-[#C5A880]/15 px-4 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-xs font-semibold text-[#FBF9F4]">
+                        {user.name || "ELORA Member"}
+                      </p>
+                      {isAdmin && (
+                        <span className="rounded-sm bg-[#C5A880]/20 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#C5A880] uppercase">
+                          Admin
+                        </span>
+                      )}
+                    </div>
+                    {user.email && (
+                      <p className="mt-0.5 truncate text-[11px] text-[#FBF9F4]/50">
+                        {user.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="py-1">
+                    <Link
+                      href="/profile"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
+                    >
+                      My Profile
+                    </Link>
+                    {!isAdmin && (
+                      <>
+                        <Link
+                          href="/orders"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
+                        >
+                          My Orders
+                        </Link>
+                        <Link
+                          href="/wishlist"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
+                        >
+                          Saved Wishlist ({wishlistIds.length})
+                        </Link>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="border-t border-[#C5A880]/15 px-3 pt-2 pb-1">
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      disabled={loggingOut}
+                      className="w-full rounded-sm border border-[#C5A880]/45 py-1.5 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {loggingOut ? "Exiting..." : "Logout"}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <button
+                type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="rounded-lg bg-[#17243A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#263852] disabled:opacity-50"
+                className="hidden rounded-sm border border-[#C5A880]/50 px-3.5 py-2 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-50 md:inline-block"
               >
-                {loggingOut ? "Logging out..." : "Logout"}
+                {loggingOut ? "Exiting..." : "Logout"}
               </button>
-            </>
+            </div>
           ) : (
-            <>
+            <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                title="Guest account"
-                aria-label="Guest account - Login"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D8C8AC] bg-white text-[#344054] transition hover:border-[#A88958] hover:text-[#9B7842]"
+                title="My Account"
+                aria-label="Login to your account"
+                className={`${iconLinkClass} sm:hidden`}
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
-                </svg>
+                <UserIcon />
               </Link>
 
               <Link
                 href="/login"
-                className="rounded-lg bg-[#17243A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#263852]"
+                className="rounded-sm bg-[#C5A880] px-4 py-2 text-[10px] font-bold tracking-[0.2em] text-[#0A1124] uppercase transition-all duration-300 hover:bg-[#FBF9F4]"
               >
                 Login
               </Link>
-            </>
+            </div>
+          )}
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            className={`${iconLinkClass} lg:hidden`}
+          >
+            <MenuIcon open={mobileMenuOpen} />
+          </button>
+        </div>
+      </div>
+
+      {/* Scroll Progress Hairline */}
+      <div aria-hidden="true" className="h-[1.5px] w-full bg-transparent">
+        <div
+          className="h-full bg-linear-to-r from-[#A88958] via-[#C5A880] to-[#E5CFA8] transition-[width] duration-150 ease-out"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
+
+      {/* Collapsible Mobile & Tablet Drawer */}
+      <div
+        className={`overflow-hidden border-t border-[#C5A880]/15 bg-[#0D162B] transition-all duration-300 ease-out lg:hidden ${
+          mobileMenuOpen
+            ? "max-h-120 opacity-100"
+            : "max-h-0 border-t-0 opacity-0"
+        }`}
+      >
+        <div className="space-y-4 px-4 py-5 sm:px-6">
+          {!isAdmin && (
+            <form
+              onSubmit={handleSearch}
+              className="flex items-center rounded-sm border border-[#C5A880]/30 bg-[#0A1124] px-3.5 py-2.5 focus-within:border-[#C5A880]"
+            >
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Search products..."
+                aria-label="Search products"
+                className="min-w-0 flex-1 bg-transparent text-xs text-[#FBF9F4] placeholder:text-[#FBF9F4]/40 focus:outline-none"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => setSearchInput("")}
+                  aria-label="Clear search query"
+                  className="ml-1.5 text-[#FBF9F4]/50 transition-colors hover:text-[#C5A880]"
+                >
+                  <ClearIcon />
+                </button>
+              )}
+              <button
+                type="submit"
+                aria-label="Search"
+                className="ml-2 text-[#C5A880]"
+              >
+                <SearchIcon />
+              </button>
+            </form>
+          )}
+
+          <nav
+            aria-label="Mobile navigation"
+            className="flex flex-col divide-y divide-[#C5A880]/10"
+          >
+            {navLinks.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`py-3 text-xs font-semibold tracking-[0.2em] uppercase transition-colors ${
+                    active
+                      ? "text-[#C5A880]"
+                      : "text-[#FBF9F4]/80 hover:text-[#C5A880]"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {user && (
+            <div className="flex items-center gap-2.5 pt-1 sm:hidden">
+              <Link
+                href="/profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 rounded-sm border border-[#C5A880]/35 py-2.5 text-center text-[10px] font-semibold tracking-[0.2em] text-[#FBF9F4]/90 uppercase transition-colors hover:border-[#C5A880] hover:text-[#C5A880]"
+              >
+                My Profile
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="flex-1 rounded-sm border border-[#C5A880]/50 py-2.5 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-colors hover:bg-[#C5A880] hover:text-[#0A1124] disabled:opacity-50"
+              >
+                {loggingOut ? "Exiting..." : "Logout"}
+              </button>
+            </div>
           )}
         </div>
-      </nav>
+      </div>
     </header>
   );
 }
