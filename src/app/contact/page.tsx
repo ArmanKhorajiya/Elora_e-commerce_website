@@ -29,20 +29,20 @@ const supportOptions = [
 
 export default function ContactPage() {
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-16 sm:px-6 lg:px-10">
+    <main className="min-h-screen bg-[#080E1C] px-4 py-16 text-[#FBF9F4] sm:px-6 lg:px-10">
       <div className="mx-auto max-w-5xl">
-        <section className="mb-12 text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-indigo-600">
-            Contact Us
+        <section className="mb-14 text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[#C5A880]">
+            Contact ELORA
           </p>
 
-          <h1 className="mt-3 text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
-            How Can We Help You?
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
+            How Can We <span className="text-[#C5A880]">Help You?</span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-gray-600">
-            We want your shopping experience to be simple and convenient. Choose
-            the section below to get help with your shopping activities.
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-[#FBF9F4]/65">
+            Have a question about your shopping experience? Find the right
+            support section below or contact us directly.
           </p>
         </section>
 
@@ -50,23 +50,23 @@ export default function ContactPage() {
           {supportOptions.map((option) => (
             <div
               key={option.title}
-              className="flex flex-col rounded-2xl border border-gray-200 bg-white p-7 shadow-sm"
+              className="flex flex-col rounded-2xl border border-[#C5A880]/20 bg-[#101A2C] p-7 transition hover:-translate-y-1 hover:border-[#C5A880]/55"
             >
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-2xl">
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-[#C5A880]/20 bg-[#C5A880]/10 text-2xl">
                 {option.icon}
               </div>
 
-              <h2 className="text-xl font-bold text-gray-900">
+              <h2 className="text-xl font-semibold text-[#FBF9F4]">
                 {option.title}
               </h2>
 
-              <p className="mt-3 flex-1 leading-7 text-gray-600">
+              <p className="mt-3 flex-1 leading-7 text-[#FBF9F4]/60">
                 {option.description}
               </p>
 
               <Link
                 href={option.link}
-                className="mt-6 inline-flex font-semibold text-indigo-600 transition hover:text-indigo-800"
+                className="mt-6 inline-flex items-center gap-2 font-semibold text-[#C5A880] transition hover:text-[#E0CBA8]"
               >
                 {option.linkText} →
               </Link>
@@ -74,21 +74,52 @@ export default function ContactPage() {
           ))}
         </section>
 
-        <section className="mt-10 rounded-2xl bg-gray-950 px-8 py-10 text-center text-white">
-          <h2 className="text-2xl font-bold">Thank You for Choosing Us</h2>
+        <section className="mt-8 rounded-2xl border border-[#C5A880]/25 bg-[#101A2C] p-8 sm:p-10">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
+              Get in touch
+            </p>
 
-          <p className="mx-auto mt-3 max-w-xl leading-7 text-gray-400">
-            We appreciate your interest in our store. Continue exploring our
-            products and enjoy your shopping experience.
-          </p>
+            <h2 className="mt-3 text-2xl font-semibold sm:text-3xl">
+              We'd Like to Hear From You
+            </h2>
 
+            <p className="mt-3 leading-7 text-[#FBF9F4]/60">
+              Contact us using the details below.
+            </p>
+          </div>
+
+          <div className="mx-auto mt-8 grid max-w-2xl gap-4 sm:grid-cols-2">
+            <a
+              href="mailto:armankhorajiyask@gmail.com"
+              className="rounded-xl border border-[#C5A880]/20 bg-[#0A1124] p-5 transition hover:border-[#C5A880]/60"
+            >
+              <span className="text-2xl">✉️</span>
+              <p className="mt-3 text-sm text-[#FBF9F4]/50">Email us</p>
+              <p className="mt-1 break-all font-medium text-[#C5A880]">
+                armankhorajiyask@gmail.com
+              </p>
+            </a>
+
+            <a
+              href="tel:7869248648"
+              className="rounded-xl border border-[#C5A880]/20 bg-[#0A1124] p-5 transition hover:border-[#C5A880]/60"
+            >
+              <span className="text-2xl">📞</span>
+              <p className="mt-3 text-sm text-[#FBF9F4]/50">Call us</p>
+              <p className="mt-1 font-medium text-[#C5A880]">+91 7869248648</p>
+            </a>
+          </div>
+        </section>
+
+        <div className="mt-8 text-center">
           <Link
             href="/products"
-            className="mt-6 inline-flex rounded-xl bg-white px-6 py-3 font-semibold text-gray-900 transition hover:bg-gray-200"
+            className="inline-flex items-center gap-3 rounded-full bg-[#C5A880] px-7 py-3.5 font-semibold text-[#0A1124] transition hover:bg-[#D7C29E]"
           >
-            Explore Products
+            Continue Shopping <span aria-hidden="true">→</span>
           </Link>
-        </section>
+        </div>
       </div>
     </main>
   );

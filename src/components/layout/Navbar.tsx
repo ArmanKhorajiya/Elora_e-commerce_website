@@ -356,7 +356,6 @@ export default function Navbar() {
         { label: "SHOP", href: "/products" },
         { label: "CATEGORIES", href: "/categories" },
         { label: "NEW ARRIVALS", href: "/products?sort=newest" },
-        { label: "ABOUT", href: "/about" },
       ];
 
   function isActive(href: string) {

@@ -45,49 +45,58 @@ const sections = [
 
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-16 sm:px-6 lg:px-10">
+    <main className="min-h-screen bg-[#080E1C] px-4 py-16 text-[#FBF9F4] sm:px-6 lg:px-10">
       <div className="mx-auto max-w-4xl">
-        <section className="mb-12 text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-indigo-600">
-            Legal Information
+        <section className="mb-14 text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[#C5A880]">
+            ELORA Policies
           </p>
 
-          <h1 className="mt-3 text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
-            Terms and Conditions
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
+            Terms & <span className="text-[#C5A880]">Conditions</span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-gray-600">
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-[#FBF9F4]/65">
             Please read these terms before using our store and placing an order.
+            They explain the basic conditions for using ELORA.
           </p>
         </section>
 
-        <section className="space-y-5">
+        <section className="space-y-4">
           {sections.map((section) => (
-            <div
+            <article
               key={section.title}
-              className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
+              className="rounded-2xl border border-[#C5A880]/20 bg-[#101A2C] p-6 transition hover:border-[#C5A880]/45 sm:p-8"
             >
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 className="text-lg font-semibold text-[#C5A880]">
                 {section.title}
               </h2>
 
-              <p className="mt-3 leading-7 text-gray-600">{section.content}</p>
-            </div>
+              <p className="mt-3 leading-7 text-[#FBF9F4]/70">
+                {section.content}
+              </p>
+            </article>
           ))}
         </section>
 
-        <section className="mt-8 rounded-2xl bg-gray-950 px-8 py-10 text-center text-white">
-          <h2 className="text-2xl font-bold">Ready to Shop?</h2>
+        <section className="mt-8 rounded-2xl border border-[#C5A880]/25 bg-[#101A2C] px-8 py-12 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
+            Explore ELORA
+          </p>
 
-          <p className="mx-auto mt-3 max-w-xl leading-7 text-gray-400">
-            Explore our products and enjoy a convenient shopping experience.
+          <h2 className="mt-4 text-2xl font-semibold sm:text-3xl">
+            Ready to Discover Something New?
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-xl leading-7 text-[#FBF9F4]/60">
+            Continue exploring our products and enjoy your shopping experience.
           </p>
 
           <Link
             href="/products"
-            className="mt-6 inline-flex rounded-xl bg-white px-6 py-3 font-semibold text-gray-900 transition hover:bg-gray-200"
+            className="mt-7 inline-flex items-center gap-3 rounded-full bg-[#C5A880] px-7 py-3.5 font-semibold text-[#0A1124] transition hover:bg-[#D7C29E]"
           >
-            Explore Products
+            Explore Products <span aria-hidden="true">→</span>
           </Link>
         </section>
       </div>

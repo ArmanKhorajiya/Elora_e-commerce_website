@@ -351,7 +351,8 @@ function HomePageFooter() {
   return (
     <footer className="border-t border-white/10 bg-[#080E1C] text-white">
       <div className="mx-auto grid max-w-7xl gap-12 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-10">
-        <div className="sm:col-span-2">
+        {/* Brand */}
+        <div>
           <Link
             href="/"
             className="inline-flex items-center gap-3"
@@ -371,6 +372,7 @@ function HomePageFooter() {
           </p>
         </div>
 
+        {/* Explore */}
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
             Explore
@@ -388,6 +390,7 @@ function HomePageFooter() {
           </div>
         </div>
 
+        {/* Your Account */}
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
             Your Account
@@ -399,13 +402,35 @@ function HomePageFooter() {
             <Link href="/register" className="transition hover:text-white">
               Create Account
             </Link>
+            <Link href="/orders" className="transition hover:text-white">
+              My Orders
+            </Link>
             <Link href="/cart" className="transition hover:text-white">
               Shopping Cart
             </Link>
           </div>
         </div>
+
+        {/* Information */}
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
+            Information
+          </h3>
+          <div className="mt-5 flex flex-col gap-3 text-sm text-white/65">
+            <Link href="/about" className="transition hover:text-white">
+              About Us
+            </Link>
+            <Link href="/contact" className="transition hover:text-white">
+              Contact Us
+            </Link>
+            <Link href="/terms" className="transition hover:text-white">
+              Terms & Conditions
+            </Link>
+          </div>
+        </div>
       </div>
 
+      {/* Copyright */}
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between lg:px-10">
           <p>© 2026 ELORA. All rights reserved.</p>
