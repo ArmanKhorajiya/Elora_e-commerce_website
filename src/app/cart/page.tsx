@@ -195,10 +195,6 @@ export default function CartPage() {
             >
               Proceed to Checkout
             </Link>
-
-            <p className="mt-3 text-center text-xs text-gray-500">
-              Login required to place your order
-            </p>
           </aside>
         </div>
       </div>

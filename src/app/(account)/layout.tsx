@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { Suspense } from "react";
 
 import { getCurrentUser } from "@/lib/auth/get-user";
 
@@ -10,12 +11,42 @@ const accountLinks = [
   { href: "/wishlist", label: "My Wishlist" },
 ];
 
-export default async function AccountLayout({
+function AccountLoading() {
+  return (
+    <div className="min-h-screen bg-gray-950 text-white">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold">My Account</h1>
+          <p className="mt-2 text-sm text-gray-400">Loading your account...</p>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="h-fit rounded-xl border border-gray-800 bg-gray-900 p-4">
+            <div className="h-4 w-20 animate-pulse rounded bg-gray-700" />
+            <div className="mt-5 space-y-3">
+              <div className="h-10 animate-pulse rounded-lg bg-gray-800" />
+              <div className="h-10 animate-pulse rounded-lg bg-gray-800" />
+              <div className="h-10 animate-pulse rounded-lg bg-gray-800" />
+            </div>
+          </aside>
+
+          <section className="min-h-64 rounded-xl border border-gray-800 bg-gray-900 p-6">
+            <div className="h-5 w-40 animate-pulse rounded bg-gray-700" />
+            <div className="mt-5 h-4 w-full animate-pulse rounded bg-gray-800" />
+            <div className="mt-3 h-4 w-3/4 animate-pulse rounded bg-gray-800" />
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function AccountContent({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Wait for the incoming request before accessing authentication headers.
+  // Authentication depends on the incoming request.
   await connection();
 
   const user = await getCurrentUser();
@@ -57,5 +88,17 @@ export default async function AccountLayout({
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AccountLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <Suspense fallback={<AccountLoading />}>
+      <AccountContent>{children}</AccountContent>
+    </Suspense>
   );
 }
