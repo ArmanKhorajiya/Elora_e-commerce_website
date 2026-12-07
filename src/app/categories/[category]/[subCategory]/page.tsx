@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 
@@ -13,9 +14,7 @@ interface SubCategoryPageProps {
   }>;
 }
 
-export default async function SubCategoryPage({
-  params,
-}: SubCategoryPageProps) {
+async function SubCategoryContent({ params }: SubCategoryPageProps) {
   await connection();
 
   const { category, subCategory } = await params;
@@ -69,5 +68,36 @@ export default async function SubCategoryPage({
         </div>
       </div>
     </main>
+  );
+}
+
+function SubCategoryLoading() {
+  return (
+    <main className="min-h-screen bg-gray-950 px-4 py-10 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8 animate-pulse">
+          <div className="h-4 w-40 rounded bg-gray-800" />
+          <div className="mt-4 h-9 w-64 rounded bg-gray-800" />
+          <div className="mt-3 h-4 w-48 rounded bg-gray-800" />
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="h-80 animate-pulse rounded-2xl bg-gray-800"
+            />
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default function SubCategoryPage({ params }: SubCategoryPageProps) {
+  return (
+    <Suspense fallback={<SubCategoryLoading />}>
+      <SubCategoryContent params={params} />
+    </Suspense>
   );
 }
