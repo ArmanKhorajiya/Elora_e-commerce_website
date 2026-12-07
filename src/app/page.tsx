@@ -1,13 +1,23 @@
+
 import Link from "next/link";
+import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 
 import connectDB from "@/lib/mongodb";
 import Product from "@/models/Product";
 import ProductCard from "@/components/products/ProductCard";
 import type { Product as ProductType } from "@/types/product";
 
-// Revalidate the homepage every 60 seconds.
+async function getHomePageData() {
+  "use cache";
 
-export default async function HomePage() {
+  // Cache homepage data and revalidate it every 60 seconds.
+  cacheLife({
+    stale: 60,
+    revalidate: 60,
+    expire: 3600,
+  });
+
   await connectDB();
 
   const [featuredProducts, newArrivals, categories] = await Promise.all([
@@ -16,7 +26,10 @@ export default async function HomePage() {
       .limit(4)
       .lean(),
 
-    Product.find({ isActive: true }).sort({ createdAt: -1 }).limit(4).lean(),
+    Product.find({ isActive: true })
+      .sort({ createdAt: -1 })
+      .limit(4)
+      .lean(),
 
     Product.distinct("category", { isActive: true }),
   ]);
@@ -32,62 +45,47 @@ export default async function HomePage() {
     } as ProductType;
   }
 
-  const featured = featuredProducts.map(serializeProduct);
-  const arrivals = newArrivals.map(serializeProduct);
+  return {
+    featured: featuredProducts.map(serializeProduct),
+    arrivals: newArrivals.map(serializeProduct),
+    availableCategories: categories
+      .filter(
+        (category): category is string =>
+          typeof category === "string",
+      )
+      .sort((a, b) => a.localeCompare(b)),
+  };
+}
 
-  const availableCategories = categories
-    .filter((category): category is string => typeof category === "string")
-    .sort((a, b) => a.localeCompare(b));
-
+function HomePageSkeleton() {
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900">
-      {/* Hero */}
-      <section className="bg-gray-950 text-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-20 sm:py-28 lg:grid-cols-2 lg:px-10">
-          <div>
-            <p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-indigo-400">
-              Welcome to ProductStore
-            </p>
-
-            <h1 className="max-w-2xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-              Find products you'll love.
-            </h1>
-
-            <p className="mt-6 max-w-xl text-base leading-8 text-gray-400 sm:text-lg">
-              Explore our collection, discover new arrivals and find the right
-              products for your everyday needs.
-            </p>
-
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Link
-                href="/products"
-                className="rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-gray-950 transition hover:bg-gray-200"
-              >
-                Explore Products
-              </Link>
-
-              <Link
-                href="/categories"
-                className="rounded-xl border border-gray-700 px-6 py-3.5 text-sm font-semibold text-white transition hover:border-gray-500 hover:bg-gray-900"
-              >
-                Browse Categories
-              </Link>
-            </div>
-          </div>
-
-          <div className="hidden lg:flex lg:justify-end">
-            <div className="flex h-80 w-80 items-center justify-center rounded-full border border-gray-800 bg-gray-900">
-              <div className="text-center">
-                <div className="text-8xl">🛍️</div>
-                <p className="mt-5 text-sm font-medium tracking-widest text-gray-400">
-                  DISCOVER MORE
-                </p>
-              </div>
-            </div>
+    <div className="mx-auto max-w-7xl space-y-12 px-6 py-16 lg:px-10">
+      {[1, 2, 3].map((section) => (
+        <div key={section} className="space-y-5">
+          <div className="h-7 w-48 animate-pulse rounded bg-gray-200" />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((item) => (
+              <div
+                key={item}
+                className="h-64 animate-pulse rounded-2xl bg-gray-100"
+              />
+            ))}
           </div>
         </div>
-      </section>
+      ))}
+    </div>
+  );
+}
 
+async function HomePageContent() {
+  const {
+    featured,
+    arrivals,
+    availableCategories,
+  } = await getHomePageData();
+
+  return (
+    <>
       {/* Categories */}
       <section className="mx-auto max-w-7xl px-6 py-16 lg:px-10">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -124,7 +122,9 @@ export default async function HomePage() {
                   {category}
                 </h3>
 
-                <p className="mt-2 text-sm text-gray-500">Explore products</p>
+                <p className="mt-2 text-sm text-gray-500">
+                  Explore products
+                </p>
               </Link>
             ))}
           </div>
@@ -179,7 +179,9 @@ export default async function HomePage() {
           <p className="text-sm font-semibold uppercase tracking-widest text-indigo-600">
             Just added
           </p>
-          <h2 className="mt-2 text-2xl font-bold sm:text-3xl">New Arrivals</h2>
+          <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+            New Arrivals
+          </h2>
           <p className="mt-2 text-gray-500">
             Take a look at the latest products in our store.
           </p>
@@ -197,6 +199,64 @@ export default async function HomePage() {
           </p>
         )}
       </section>
+    </>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <main className="min-h-screen bg-gray-50 text-gray-900">
+      {/* Hero */}
+      <section className="bg-gray-950 text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-20 sm:py-28 lg:grid-cols-2 lg:px-10">
+          <div>
+            <p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-indigo-400">
+              Welcome to ZENVORA
+            </p>
+
+            <h1 className="max-w-2xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+              Find products you&apos;ll love.
+            </h1>
+
+            <p className="mt-6 max-w-xl text-base leading-8 text-gray-400 sm:text-lg">
+              Explore our collection, discover new arrivals and find the right
+              products for your everyday needs.
+            </p>
+
+            <div className="mt-9 flex flex-wrap gap-4">
+              <Link
+                href="/products"
+                className="rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-gray-950 transition hover:bg-gray-200"
+              >
+                Explore Products
+              </Link>
+
+              <Link
+                href="/categories"
+                className="rounded-xl border border-gray-700 px-6 py-3.5 text-sm font-semibold text-white transition hover:border-gray-500 hover:bg-gray-900"
+              >
+                Browse Categories
+              </Link>
+            </div>
+          </div>
+
+          <div className="hidden lg:flex lg:justify-end">
+            <div className="flex h-80 w-80 items-center justify-center rounded-full border border-gray-800 bg-gray-900">
+              <div className="text-center">
+                <div className="text-8xl">🛍️</div>
+                <p className="mt-5 text-sm font-medium tracking-widest text-gray-400">
+                  DISCOVER MORE
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Cached product and category data */}
+      <Suspense fallback={<HomePageSkeleton />}>
+        <HomePageContent />
+      </Suspense>
 
       {/* Call to action */}
       <section className="bg-indigo-600 px-6 py-14 text-center text-white">

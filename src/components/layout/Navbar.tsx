@@ -1,8 +1,9 @@
-
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 
 import { useWishlist } from "@/content/WishlistContext";
@@ -15,6 +16,8 @@ import {
 import { useCartStore } from "@/lib/stores/cart.store";
 
 export default function Navbar() {
+  const pathname = usePathname();
+
   const { wishlistIds } = useWishlist();
   const { totalQuantity } = useCart();
   const { data: session, status } = useSession();
@@ -65,29 +68,48 @@ export default function Navbar() {
     }
   }
 
-  const linkClass =
-    "text-sm font-medium text-gray-300 transition hover:text-white";
+  const linkClass = (href: string) => {
+    const active =
+      pathname === href ||
+      (href !== "/products" && pathname.startsWith(`${href}/`));
+
+    return `rounded-lg px-3 py-2 text-sm font-semibold transition ${
+      active
+        ? "bg-[#F1E9D9] text-[#9B7842]"
+        : "text-[#344054] hover:bg-[#F5F1E9] hover:text-[#9B7842]"
+    }`;
+  };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-800 bg-gray-950/95 backdrop-blur">
-      <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <header className="sticky top-0 z-50 border-b border-[#E8DFD0] bg-[#FBF9F4]/95 shadow-sm backdrop-blur-md">
+      <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-6 lg:px-10">
+        {/* Brand */}
         <Link
           href={user?.role === "admin" ? "/admin" : "/products"}
-          className="text-xl font-bold tracking-tight text-white"
+          className="flex shrink-0 items-center"
+          aria-label="ZENVORA Home"
         >
-          Product<span className="text-gray-400">Store</span>
+          <Image
+            src="/zenvora_logo.png"
+            alt="ZENVORA"
+            width={180}
+            height={80}
+            priority
+            className="h-14 w-auto object-contain"
+          />
         </Link>
 
-        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-          <Link href="/products" className={linkClass}>
+        {/* Navigation Links */}
+        <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2">
+          <Link href="/products" className={linkClass("/products")}>
             Products
           </Link>
 
           {user?.role !== "admin" && (
-            <Link href="/cart" className={linkClass}>
+            <Link href="/cart" className={linkClass("/cart")}>
               Cart
               {totalQuantity > 0 && (
-                <span className="ml-1.5 rounded-full bg-white px-2 py-0.5 text-xs text-gray-900">
+                <span className="ml-1.5 rounded-full bg-[#A88958] px-2 py-0.5 text-xs text-white">
                   {totalQuantity}
                 </span>
               )}
@@ -96,16 +118,16 @@ export default function Navbar() {
 
           {user?.role === "user" && (
             <>
-              <Link href="/wishlist" className={linkClass}>
+              <Link href="/wishlist" className={linkClass("/wishlist")}>
                 Wishlist
                 {wishlistIds.length > 0 && (
-                  <span className="ml-1.5 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">
+                  <span className="ml-1.5 rounded-full bg-[#A88958] px-2 py-0.5 text-xs text-white">
                     {wishlistIds.length}
                   </span>
                 )}
               </Link>
 
-              <Link href="/orders" className={linkClass}>
+              <Link href="/orders" className={linkClass("/orders")}>
                 My Orders
               </Link>
             </>
@@ -113,29 +135,38 @@ export default function Navbar() {
 
           {user?.role === "admin" && (
             <>
-              <Link href="/admin/products" className={linkClass}>
+              <Link
+                href="/admin/products"
+                className={linkClass("/admin/products")}
+              >
                 Manage Products
               </Link>
 
-              <Link href="/admin/orders" className={linkClass}>
+              <Link href="/admin/orders" className={linkClass("/admin/orders")}>
                 Manage Orders
               </Link>
 
-              <Link href="/admin/analytics" className={linkClass}>
+              <Link
+                href="/admin/analytics"
+                className={linkClass("/admin/analytics")}
+              >
                 Analytics
               </Link>
             </>
           )}
+        </div>
 
+        {/* Account Actions */}
+        <div className="flex shrink-0 items-center gap-3">
           {authLoading ? (
-            <span className="text-sm text-gray-500">Checking...</span>
+            <span className="text-sm text-[#667085]">Checking...</span>
           ) : user ? (
-            <div className="flex items-center gap-3">
+            <>
               <Link
                 href="/profile"
                 title="My Profile"
                 aria-label="My Profile"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-700 bg-gray-800 text-sm font-bold text-white transition hover:border-gray-500 hover:bg-gray-700"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D8C8AC] bg-[#F1E9D9] text-sm font-bold text-[#80633A] transition hover:bg-[#E9DDC8]"
               >
                 {initials}
               </Link>
@@ -143,18 +174,18 @@ export default function Navbar() {
               <button
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900 transition hover:bg-gray-200 disabled:opacity-50"
+                className="rounded-lg bg-[#17243A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#263852] disabled:opacity-50"
               >
                 {loggingOut ? "Logging out..." : "Logout"}
               </button>
-            </div>
+            </>
           ) : (
-            <div className="flex items-center gap-3">
+            <>
               <Link
                 href="/login"
                 title="Guest account"
                 aria-label="Guest account - Login"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-700 bg-gray-800 text-gray-300 transition hover:border-gray-500 hover:bg-gray-700 hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D8C8AC] bg-white text-[#344054] transition hover:border-[#A88958] hover:text-[#9B7842]"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -175,11 +206,11 @@ export default function Navbar() {
 
               <Link
                 href="/login"
-                className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900 transition hover:bg-gray-200"
+                className="rounded-lg bg-[#17243A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#263852]"
               >
                 Login
               </Link>
-            </div>
+            </>
           )}
         </div>
       </nav>

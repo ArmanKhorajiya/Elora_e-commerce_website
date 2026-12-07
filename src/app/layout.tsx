@@ -9,8 +9,12 @@ import Navbar from "@/components/layout/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Product Management",
-  description: "Product management and e-commerce application",
+  title: {
+    default: "ZENVORA",
+    template: "%s | ZENVORA",
+  },
+  description:
+    "Discover quality products and enjoy a seamless online shopping experience with ZENVORA.",
 };
 
 export default function RootLayout({
