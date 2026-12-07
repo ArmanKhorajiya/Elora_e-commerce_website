@@ -41,9 +41,7 @@ export default function ProductFilters({
 
     params.delete("page");
 
-    // Changing filters from a product detail page opens the listing.
     const destination = pathname === "/products" ? pathname : "/products";
-
     const query = params.toString();
 
     router.push(query ? `${destination}?${query}` : destination);
@@ -96,16 +94,19 @@ export default function ProductFilters({
     "maxPrice",
   ].some((key) => searchParams.has(key));
 
+  const inputClass =
+    "w-full rounded-xl border border-(--border) bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-[#C5A880] focus:ring-2 focus:ring-[#C5A880]/20";
+
   return (
-    <aside className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <aside className="rounded-2xl border border-(--border) bg-(--surface) p-5 shadow-sm">
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-lg font-bold text-gray-900">Filters</h2>
+        <h2 className="text-lg font-semibold text-foreground">Filters</h2>
 
         {hasFilters && (
           <button
             type="button"
             onClick={clearFilters}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+            className="text-xs font-semibold text-[#C5A880] transition hover:opacity-75"
           >
             Clear all
           </button>
@@ -116,7 +117,7 @@ export default function ProductFilters({
         <div>
           <label
             htmlFor="filter-category"
-            className="mb-2 block text-sm font-semibold text-gray-800"
+            className="mb-2 block text-sm font-semibold text-foreground"
           >
             Category
           </label>
@@ -125,7 +126,7 @@ export default function ProductFilters({
             id="filter-category"
             value={searchParams.get("category") || ""}
             onChange={(event) => updateFilter("category", event.target.value)}
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+            className={inputClass}
           >
             <option value="">All categories</option>
             {categories.map((category) => (
@@ -139,7 +140,7 @@ export default function ProductFilters({
         <div>
           <label
             htmlFor="filter-subcategory"
-            className="mb-2 block text-sm font-semibold text-gray-800"
+            className="mb-2 block text-sm font-semibold text-foreground"
           >
             Subcategory
           </label>
@@ -150,7 +151,7 @@ export default function ProductFilters({
             onChange={(event) =>
               updateFilter("subCategory", event.target.value)
             }
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+            className={inputClass}
           >
             <option value="">All subcategories</option>
             {subCategories.map((subCategory) => (
@@ -164,7 +165,7 @@ export default function ProductFilters({
         <div>
           <label
             htmlFor="filter-brand"
-            className="mb-2 block text-sm font-semibold text-gray-800"
+            className="mb-2 block text-sm font-semibold text-foreground"
           >
             Brand
           </label>
@@ -173,7 +174,7 @@ export default function ProductFilters({
             id="filter-brand"
             value={searchParams.get("brand") || ""}
             onChange={(event) => updateFilter("brand", event.target.value)}
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+            className={inputClass}
           >
             <option value="">All brands</option>
             {brands.map((brand) => (
@@ -185,7 +186,7 @@ export default function ProductFilters({
         </div>
 
         <div>
-          <h3 className="mb-3 text-sm font-semibold text-gray-800">
+          <h3 className="mb-3 text-sm font-semibold text-foreground">
             Price Range
           </h3>
 
@@ -193,7 +194,7 @@ export default function ProductFilters({
             <div>
               <label
                 htmlFor="filter-min-price"
-                className="mb-1 block text-xs text-gray-500"
+                className="mb-1 block text-xs text-(--muted)"
               >
                 Minimum (₹)
               </label>
@@ -205,14 +206,14 @@ export default function ProductFilters({
                 value={minPrice}
                 onChange={(event) => setMinPrice(event.target.value)}
                 placeholder={String(minProductPrice)}
-                className="w-full min-w-0 rounded-lg border border-gray-300 px-2 py-2 text-sm outline-none focus:border-indigo-500"
+                className={inputClass}
               />
             </div>
 
             <div>
               <label
                 htmlFor="filter-max-price"
-                className="mb-1 block text-xs text-gray-500"
+                className="mb-1 block text-xs text-(--muted)"
               >
                 Maximum (₹)
               </label>
@@ -224,7 +225,7 @@ export default function ProductFilters({
                 value={maxPrice}
                 onChange={(event) => setMaxPrice(event.target.value)}
                 placeholder={String(maxProductPrice)}
-                className="w-full min-w-0 rounded-lg border border-gray-300 px-2 py-2 text-sm outline-none focus:border-indigo-500"
+                className={inputClass}
               />
             </div>
           </div>
@@ -232,7 +233,7 @@ export default function ProductFilters({
           <button
             type="button"
             onClick={applyPriceFilter}
-            className="w-full rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700"
+            className="w-full rounded-xl bg-[#0A1124] px-4 py-3 text-sm font-semibold text-[#FBF9F4] transition hover:bg-[#17243A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5A880]"
           >
             Apply Price
           </button>

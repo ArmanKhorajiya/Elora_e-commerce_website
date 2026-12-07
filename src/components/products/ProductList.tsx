@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import ProductCard from "@/components/products/ProductCard";
 import type { Product, ProductListResponse } from "@/types/product";
+
+const PRODUCTS_PER_PAGE = 6;
 
 export default function ProductList() {
   const router = useRouter();
@@ -14,9 +16,14 @@ export default function ProductList() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const [loadMoreError, setLoadMoreError] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [totalPages, setTotalPages] = useState(0);
+  const [totalProducts, setTotalProducts] = useState(0);
+
+  const appendRequest = useRef(false);
 
   const params = new URLSearchParams(queryString);
   const page = Math.max(1, Number(params.get("page")) || 1);
@@ -29,13 +36,20 @@ export default function ProductList() {
 
   useEffect(() => {
     async function fetchProducts() {
+      const shouldAppend = appendRequest.current;
+
       try {
-        setLoading(true);
-        setError("");
+        if (shouldAppend) {
+          setLoadingMore(true);
+          setLoadMoreError("");
+        } else {
+          setLoading(true);
+          setError("");
+        }
 
         const requestParams = new URLSearchParams(queryString);
         requestParams.set("page", String(page));
-        requestParams.set("limit", "12");
+        requestParams.set("limit", String(PRODUCTS_PER_PAGE));
 
         const response = await fetch(
           `/api/products?${requestParams.toString()}`,
@@ -47,23 +61,46 @@ export default function ProductList() {
 
         const data: ProductListResponse = await response.json();
 
-        setProducts(data.products);
+        if (shouldAppend) {
+          setProducts((currentProducts) => [
+            ...currentProducts,
+            ...data.products,
+          ]);
+        } else {
+          setProducts(data.products);
+        }
+
         setTotalPages(data.pagination.totalPages);
+        setTotalProducts(data.pagination.total);
       } catch (error: unknown) {
         console.error("Product listing error:", error);
 
-        setError(
-          error instanceof Error ? error.message : "Something went wrong",
-        );
+        const message =
+          error instanceof Error ? error.message : "Something went wrong";
+
+        if (shouldAppend) {
+          setLoadMoreError(message);
+        } else {
+          setError(message);
+        }
       } finally {
-        setLoading(false);
+        if (shouldAppend) {
+          appendRequest.current = false;
+          setLoadingMore(false);
+        } else {
+          setLoading(false);
+        }
       }
     }
 
     fetchProducts();
   }, [queryString, page]);
 
-  function updateURL(updates: Record<string, string | null>) {
+  function updateURL(updates: Record<string, string | null>, append = false) {
+    if (!append) {
+      appendRequest.current = false;
+    }
+
     const nextParams = new URLSearchParams(queryString);
 
     Object.entries(updates).forEach(([key, value]) => {
@@ -97,6 +134,7 @@ export default function ProductList() {
 
   function clearSearch() {
     setSearchInput("");
+
     updateURL({
       search: null,
       page: null,
@@ -107,6 +145,21 @@ export default function ProductList() {
     updateURL({
       page: nextPage === 1 ? null : String(nextPage),
     });
+  }
+
+  function handleViewMore() {
+    if (loadingMore || page >= totalPages) {
+      return;
+    }
+
+    appendRequest.current = true;
+
+    updateURL(
+      {
+        page: String(page + 1),
+      },
+      true,
+    );
   }
 
   return (
@@ -243,7 +296,7 @@ export default function ProductList() {
 
         {loading ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 8 }).map((_, index) => (
+            {Array.from({ length: PRODUCTS_PER_PAGE }).map((_, index) => (
               <div
                 key={index}
                 className="h-80 animate-pulse rounded-2xl border border-(--border) bg-(--surface-muted)"
@@ -286,18 +339,21 @@ export default function ProductList() {
           </div>
         ) : (
           <>
-            <div className="mb-5 flex items-center justify-between">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-(--muted)">
                 Showing{" "}
                 <span className="font-semibold text-foreground">
                   {products.length}
                 </span>{" "}
+                of{" "}
+                <span className="font-semibold text-foreground">
+                  {totalProducts}
+                </span>{" "}
                 products
               </p>
 
               <span className="text-xs uppercase tracking-wider text-(--muted)">
-                Page {page}
-                {totalPages > 0 ? ` of ${totalPages}` : ""}
+                Page {page} of {totalPages}
               </span>
             </div>
 
@@ -307,8 +363,37 @@ export default function ProductList() {
               ))}
             </div>
 
+            {/* View More */}
+            {page < totalPages && (
+              <div className="mt-10 flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleViewMore}
+                  disabled={loadingMore}
+                  className="inline-flex min-w-44 items-center justify-center gap-3 rounded-xl border border-[#C5A880] bg-(--surface) px-7 py-3.5 text-sm font-semibold text-foreground transition hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loadingMore ? "Loading..." : "View More"}
+                  {!loadingMore && <span aria-hidden="true">↓</span>}
+                </button>
+
+                {loadMoreError && (
+                  <div className="text-center">
+                    <p className="text-sm text-red-600">{loadMoreError}</p>
+                    <button
+                      type="button"
+                      onClick={handleViewMore}
+                      className="mt-2 text-sm font-semibold text-foreground underline underline-offset-4"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Pagination */}
             {totalPages > 1 && (
-              <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-4 border-t border-(--border) pt-8">
                 <button
                   disabled={page <= 1}
                   onClick={() => changePage(page - 1)}
