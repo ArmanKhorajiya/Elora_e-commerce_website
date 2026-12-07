@@ -73,10 +73,7 @@ function HomePageSkeleton() {
 
 function HeroVisual() {
   return (
-    <div
-      aria-hidden="true"
-      className="relative mx-auto h-97.5 w-full max-w-130 sm:h-110"
-    >
+    <div className="relative mx-auto h-97.5 w-full max-w-130 sm:h-110">
       <div className="absolute left-1/2 top-1/2 h-75 w-75 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C5A880]/25 sm:h-92.5 sm:w-92.5" />
 
       <div className="absolute left-1/2 top-1/2 h-62.5 w-62.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#C5A880]/10 blur-2xl sm:h-77.5 sm:w-77.5" />
@@ -131,9 +128,19 @@ function HeroVisual() {
         </p>
       </div>
 
-      <div className="absolute left-0 top-12 z-20 rounded-2xl border border-white/10 bg-[#17243A] p-4 shadow-xl sm:left-2 sm:top-16">
+      {/* Discover card - navigates to Products */}
+      <Link
+        href="/products"
+        aria-label="Discover products"
+        className="absolute left-0 top-12 z-20 rounded-2xl border border-white/10 bg-[#17243A] p-4 shadow-xl transition duration-300 hover:-translate-y-1 hover:border-[#C5A880]/60 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C5A880] sm:left-2 sm:top-16"
+      >
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#C5A880]/15">
-          <svg viewBox="0 0 48 48" className="h-8 w-8" fill="none">
+          <svg
+            viewBox="0 0 48 48"
+            className="h-8 w-8"
+            fill="none"
+            aria-hidden="true"
+          >
             <path
               d="M10 27V22C10 14.3 16.3 8 24 8C31.7 8 38 14.3 38 22V27"
               stroke="#C5A880"
@@ -163,11 +170,21 @@ function HeroVisual() {
         <p className="mt-3 text-[10px] font-medium tracking-widest text-white/60">
           DISCOVER
         </p>
-      </div>
+      </Link>
 
-      <div className="absolute bottom-10 right-0 z-20 rounded-2xl border border-white/10 bg-[#17243A] p-4 shadow-xl sm:bottom-14 sm:right-1">
+      {/* Explore card - navigates to Categories */}
+      <Link
+        href="/categories"
+        aria-label="Explore categories"
+        className="absolute bottom-10 right-0 z-20 rounded-2xl border border-white/10 bg-[#17243A] p-4 shadow-xl transition duration-300 hover:-translate-y-1 hover:border-[#C5A880]/60 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C5A880] sm:bottom-14 sm:right-1"
+      >
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#C5A880]/15">
-          <svg viewBox="0 0 48 48" className="h-8 w-8" fill="none">
+          <svg
+            viewBox="0 0 48 48"
+            className="h-8 w-8"
+            fill="none"
+            aria-hidden="true"
+          >
             <path
               d="M24 6L40 15V33L24 42L8 33V15L24 6Z"
               stroke="#C5A880"
@@ -185,7 +202,7 @@ function HeroVisual() {
         <p className="mt-3 text-[10px] font-medium tracking-widest text-white/60">
           EXPLORE
         </p>
-      </div>
+      </Link>
 
       <div className="absolute right-8 top-5 h-3 w-3 rounded-full bg-[#C5A880] sm:right-12 sm:top-8" />
       <div className="absolute bottom-8 left-10 h-2 w-2 rounded-full bg-[#C5A880]/60 sm:bottom-12 sm:left-14" />
