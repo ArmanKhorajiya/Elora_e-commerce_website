@@ -113,7 +113,9 @@ export default function ProductList() {
 
     const query = nextParams.toString();
 
-    router.push(query ? `/products?${query}` : "/products");
+    router.push(query ? `/products?${query}` : "/products", {
+      scroll: !append,
+    });
   }
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
