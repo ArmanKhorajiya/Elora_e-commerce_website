@@ -1,18 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { SortOrder } from "mongoose";
 
-import connectDB from "@/lib/mongodb";
-import Product from "@/models/Product";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
+import { createProduct, getProducts } from "@/lib/services/product.service";
 import { createProductSchema } from "@/lib/validations/product";
 
 export async function GET(request: NextRequest) {
   try {
-    await connectDB();
-
     const { searchParams } = new URL(request.url);
 
-    // Pagination
     const page = Math.max(
       1,
       Number.parseInt(searchParams.get("page") || "1", 10) || 1,
@@ -23,11 +18,11 @@ export async function GET(request: NextRequest) {
       Math.max(1, Number.parseInt(searchParams.get("limit") || "10", 10) || 10),
     );
 
-    // Filters
     const category = searchParams.get("category")?.trim();
     const subCategory = searchParams.get("subCategory")?.trim();
     const brand = searchParams.get("brand")?.trim();
     const search = searchParams.get("search")?.trim();
+    const sort = searchParams.get("sort") || "newest";
 
     const minPriceParam = searchParams.get("minPrice");
     const maxPriceParam = searchParams.get("maxPrice");
@@ -36,7 +31,6 @@ export async function GET(request: NextRequest) {
 
     const maxPrice = maxPriceParam !== null ? Number(maxPriceParam) : undefined;
 
-    // Validate price filters
     if (
       (minPrice !== undefined &&
         (!Number.isFinite(minPrice) || minPrice < 0)) ||
@@ -50,80 +44,19 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Sorting
-    const sort = searchParams.get("sort") || "newest";
+    const result = await getProducts({
+      page,
+      limit,
+      category,
+      subCategory,
+      brand,
+      search,
+      minPrice,
+      maxPrice,
+      sort,
+    });
 
-    const sortOptions: Record<string, Record<string, SortOrder>> = {
-      newest: { createdAt: -1 },
-      "price-asc": { price: 1 },
-      "price-desc": { price: -1 },
-      rating: { rating: -1 },
-    };
-
-    const sortOrder = sortOptions[sort] ?? sortOptions.newest;
-
-    // Build database filter
-    const filter: Record<string, unknown> = {
-      isActive: true,
-    };
-
-    if (category) {
-      filter.category = category;
-    }
-
-    if (subCategory) {
-      filter.subCategory = subCategory;
-    }
-
-    if (brand) {
-      filter.brand = brand;
-    }
-
-    if (search) {
-      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-      filter.name = {
-        $regex: escapedSearch,
-        $options: "i",
-      };
-    }
-
-    // Price range
-    if (minPrice !== undefined || maxPrice !== undefined) {
-      const priceFilter: Record<string, number> = {};
-
-      if (minPrice !== undefined) {
-        priceFilter.$gte = minPrice;
-      }
-
-      if (maxPrice !== undefined) {
-        priceFilter.$lte = maxPrice;
-      }
-
-      filter.price = priceFilter;
-    }
-
-    // Server-side pagination
-    const skip = (page - 1) * limit;
-
-    const [products, total] = await Promise.all([
-      Product.find(filter).sort(sortOrder).skip(skip).limit(limit).lean(),
-
-      Product.countDocuments(filter),
-    ]);
-
-    return NextResponse.json(
-      {
-        products,
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages: Math.ceil(total / limit),
-        },
-      },
-      { status: 200 },
-    );
+    return NextResponse.json(result, { status: 200 });
   } catch (error: unknown) {
     console.error("Get products error:", error);
 
@@ -135,14 +68,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  // Authenticate the request
   const auth = await authenticateApiRequest(request);
 
   if (auth.response) {
     return auth.response;
   }
 
-  // Only admins can create products
   if (auth.user.role !== "admin") {
     return NextResponse.json(
       { message: "Admin access required" },
@@ -152,7 +83,6 @@ export async function POST(request: NextRequest) {
 
   try {
     const body: unknown = await request.json();
-
     const validation = createProductSchema.safeParse(body);
 
     if (!validation.success) {
@@ -165,9 +95,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await connectDB();
-
-    const product = await Product.create(validation.data);
+    const product = await createProduct(validation.data);
 
     return NextResponse.json(
       {

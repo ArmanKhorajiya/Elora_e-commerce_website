@@ -3,9 +3,12 @@
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
 
-import connectDB from "@/lib/mongodb";
-import Product from "@/models/Product";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import {
+  createProduct,
+  updateProduct,
+  deactivateProduct,
+} from "@/lib/services/product.service";
 import {
   createProductSchema,
   updateProductSchema,
@@ -70,9 +73,7 @@ export async function createProductAction(
   }
 
   try {
-    await connectDB();
-
-    await Product.create(validation.data);
+    await createProduct(validation.data);
 
     revalidateProductPages();
 
@@ -123,16 +124,7 @@ export async function updateProductAction(
   }
 
   try {
-    await connectDB();
-
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { $set: validation.data },
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
+    const product = await updateProduct(id, validation.data);
 
     if (!product) {
       return {
@@ -179,13 +171,7 @@ export async function deactivateProductAction(
   }
 
   try {
-    await connectDB();
-
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { $set: { isActive: false } },
-      { new: true },
-    );
+    const product = await deactivateProduct(id);
 
     if (!product) {
       return {

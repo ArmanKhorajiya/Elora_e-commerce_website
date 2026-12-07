@@ -1,14 +1,26 @@
 import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 
-import connectDB from "@/lib/mongodb";
-import Product from "@/models/Product";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
+import {
+  deactivateProduct,
+  getProductById,
+  updateProduct,
+} from "@/lib/services/product.service";
 import { updateProductSchema } from "@/lib/validations/product";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
+
+function isDuplicateError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === 11000
+  );
+}
 
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
@@ -21,12 +33,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       );
     }
 
-    await connectDB();
-
-    const product = await Product.findOne({
-      _id: id,
-      isActive: true,
-    }).lean();
+    const product = await getProductById(id);
 
     if (!product) {
       return NextResponse.json(
@@ -47,14 +54,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
-  // Authenticate the request
   const auth = await authenticateApiRequest(request);
 
   if (auth.response) {
     return auth.response;
   }
 
-  // Only admins can update products
   if (auth.user.role !== "admin") {
     return NextResponse.json(
       { message: "Admin access required" },
@@ -73,7 +78,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     const body: unknown = await request.json();
-
     const validation = updateProductSchema.safeParse(body);
 
     if (!validation.success) {
@@ -86,16 +90,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       );
     }
 
-    await connectDB();
-
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { $set: validation.data },
-      {
-        new: true,
-        runValidators: true,
-      },
-    ).lean();
+    const product = await updateProduct(id, validation.data);
 
     if (!product) {
       return NextResponse.json(
@@ -114,12 +109,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   } catch (error: unknown) {
     console.error("Update product error:", error);
 
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === 11000
-    ) {
+    if (isDuplicateError(error)) {
       return NextResponse.json(
         { message: "Product slug or SKU already exists" },
         { status: 409 },
@@ -134,14 +124,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(request: NextRequest, context: RouteContext) {
-  // Authenticate the request
   const auth = await authenticateApiRequest(request);
 
   if (auth.response) {
     return auth.response;
   }
 
-  // Only admins can deactivate products
   if (auth.user.role !== "admin") {
     return NextResponse.json(
       { message: "Admin access required" },
@@ -159,13 +147,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       );
     }
 
-    await connectDB();
-
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { $set: { isActive: false } },
-      { new: true },
-    ).lean();
+    const product = await deactivateProduct(id);
 
     if (!product) {
       return NextResponse.json(
