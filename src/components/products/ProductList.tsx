@@ -110,49 +110,104 @@ export default function ProductList() {
   }
 
   return (
-    <section>
-      <div className="mb-8 flex flex-col gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-            Products
+    <section className="space-y-8">
+      {/* Products Hero */}
+      <div className="relative isolate overflow-hidden rounded-3xl bg-[#0A1124] px-6 py-10 shadow-xl sm:px-10 sm:py-14 lg:px-14">
+        <div
+          aria-hidden="true"
+          className="absolute -right-20 -top-32 -z-10 h-80 w-80 rounded-full border border-[#C5A880]/20"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -right-8 -top-20 -z-10 h-60 w-60 rounded-full border border-[#C5A880]/20"
+        />
+
+        <div className="relative max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#C5A880] sm:text-sm">
+            ELORA COLLECTION
+          </p>
+
+          <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-[#FBF9F4] sm:text-4xl lg:text-5xl">
+            Find what
+            <span className="block font-normal italic text-[#C5A880]">
+              you love.
+            </span>
           </h1>
-          <p className="mt-2 text-gray-500">Explore our available products.</p>
+
+          <p className="mt-5 max-w-xl text-sm leading-7 text-[#D5D9E2] sm:text-base">
+            Explore our thoughtfully selected collection and discover products
+            that make everyday living better.
+          </p>
+
+          <div className="mt-7 flex items-center gap-3">
+            <span className="h-px w-12 bg-[#C5A880]" />
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#C5A880]">
+              Discover your next favourite
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Search and Sorting */}
+      <div className="rounded-2xl border border-(--border) bg-(--surface) p-4 shadow-sm sm:p-6">
+        <div className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
+            Browse collection
+          </p>
+
+          <h2 className="mt-2 text-xl font-semibold text-foreground">
+            Explore Products
+          </h2>
+
+          <p className="mt-1 text-sm text-(--muted)">
+            Search and sort to find exactly what you need.
+          </p>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <form
             onSubmit={handleSearch}
-            className="flex w-full gap-2 sm:max-w-md"
+            className="flex w-full gap-2 lg:max-w-xl"
           >
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search products..."
-              className="min-w-0 flex-1 rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10"
-            />
+            <div className="relative min-w-0 flex-1">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--muted)"
+              >
+                ⌕
+              </span>
+
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Search products..."
+                aria-label="Search products"
+                className="w-full rounded-xl border border-(--border) bg-background py-3 pl-11 pr-4 text-sm text-foreground outline-none transition placeholder:text-(--muted) focus:border-[#C5A880] focus:ring-2 focus:ring-[#C5A880]/20"
+              />
+            </div>
 
             <button
               type="submit"
-              className="rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-700"
+              className="rounded-xl bg-[#0A1124] px-5 py-3 text-sm font-semibold text-[#FBF9F4] transition hover:bg-[#17243A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5A880]"
             >
               Search
             </button>
           </form>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="product-sort"
-              className="whitespace-nowrap text-sm font-medium text-gray-600"
+              className="text-xs font-semibold uppercase tracking-wider text-(--muted)"
             >
-              Sort by:
+              Sort products
             </label>
 
             <select
               id="product-sort"
               value={sort}
               onChange={(event) => handleSort(event.target.value)}
-              className="rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm text-gray-700 outline-none focus:border-gray-900"
+              className="min-w-48 rounded-xl border border-(--border) bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-[#C5A880] focus:ring-2 focus:ring-[#C5A880]/20"
             >
               <option value="newest">Newest</option>
               <option value="price-asc">Price: Low to High</option>
@@ -163,89 +218,121 @@ export default function ProductList() {
         </div>
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div
-              key={index}
-              className="h-80 animate-pulse rounded-2xl bg-gray-100"
-            />
-          ))}
-        </div>
-      ) : error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="font-medium text-red-700">{error}</p>
-          <p className="mt-2 text-sm text-red-500">
-            Please refresh the page and try again.
-          </p>
-        </div>
-      ) : products.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center">
-          <div className="mb-4 text-5xl">🛍️</div>
-
-          <h2 className="text-xl font-semibold text-gray-900">
-            No products found
-          </h2>
-
-          <p className="mt-2 text-gray-500">
-            Try changing your search or filters.
-          </p>
-
-          <button
-            onClick={() => router.push("/products")}
-            className="mt-5 rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white hover:bg-gray-700"
-          >
-            Clear all filters
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-gray-500">
-              Showing {products.length} products
+      {/* Product Results */}
+      <div>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
+              Our selection
             </p>
 
-            {search && (
-              <button
-                onClick={clearSearch}
-                className="text-sm font-medium text-gray-700 underline underline-offset-4"
-              >
-                Clear search
-              </button>
-            )}
+            <h2 className="mt-1 text-xl font-semibold text-foreground">
+              {search ? "Search Results" : "All Products"}
+            </h2>
           </div>
 
+          {search && !loading && !error && (
+            <button
+              onClick={clearSearch}
+              className="rounded-lg border border-(--border) px-4 py-2 text-sm font-medium text-foreground transition hover:border-[#C5A880] hover:text-[#C5A880]"
+            >
+              Clear search ✕
+            </button>
+          )}
+        </div>
+
+        {loading ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <ProductCard key={product._id} product={product} />
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-80 animate-pulse rounded-2xl border border-(--border) bg-(--surface-muted)"
+              />
             ))}
           </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-red-300 bg-red-50 p-8 text-center">
+            <div className="mb-3 text-3xl">!</div>
 
-          {totalPages > 1 && (
-            <div className="mt-10 flex items-center justify-center gap-4">
-              <button
-                disabled={page <= 1}
-                onClick={() => changePage(page - 1)}
-                className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Previous
-              </button>
+            <h2 className="font-semibold text-red-800">
+              Unable to load products
+            </h2>
 
-              <span className="text-sm text-gray-600">
-                Page {page} of {totalPages}
+            <p className="mt-2 text-sm text-red-700">{error}</p>
+
+            <p className="mt-2 text-sm text-red-600">
+              Please refresh the page and try again.
+            </p>
+          </div>
+        ) : products.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) px-6 py-20 text-center">
+            <div className="mb-5 text-5xl">🛍️</div>
+
+            <h2 className="text-xl font-semibold text-foreground">
+              No products found
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-(--muted)">
+              We couldn't find any products matching your search. Try another
+              product name or explore the full collection.
+            </p>
+
+            <button
+              onClick={() => router.push("/products")}
+              className="mt-6 rounded-xl bg-[#0A1124] px-6 py-3 text-sm font-semibold text-[#FBF9F4] transition hover:bg-[#17243A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5A880]"
+            >
+              View all products
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mb-5 flex items-center justify-between">
+              <p className="text-sm text-(--muted)">
+                Showing{" "}
+                <span className="font-semibold text-foreground">
+                  {products.length}
+                </span>{" "}
+                products
+              </p>
+
+              <span className="text-xs uppercase tracking-wider text-(--muted)">
+                Page {page}
+                {totalPages > 0 ? ` of ${totalPages}` : ""}
               </span>
-
-              <button
-                disabled={page >= totalPages}
-                onClick={() => changePage(page + 1)}
-                className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Next
-              </button>
             </div>
-          )}
-        </>
-      )}
+
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
+                <button
+                  disabled={page <= 1}
+                  onClick={() => changePage(page - 1)}
+                  className="rounded-xl border border-(--border) bg-(--surface) px-5 py-3 text-sm font-medium text-foreground transition hover:border-[#C5A880] hover:text-[#C5A880] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ← Previous
+                </button>
+
+                <span className="rounded-xl bg-(--surface-muted) px-5 py-3 text-sm font-medium text-foreground">
+                  {page} / {totalPages}
+                </span>
+
+                <button
+                  disabled={page >= totalPages}
+                  onClick={() => changePage(page + 1)}
+                  className="rounded-xl border border-(--border) bg-(--surface) px-5 py-3 text-sm font-medium text-foreground transition hover:border-[#C5A880] hover:text-[#C5A880] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next →
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }
