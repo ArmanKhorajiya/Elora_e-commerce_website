@@ -10,11 +10,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "ZENVORA",
-    template: "%s | ZENVORA",
+    default: "ELORA",
+    template: "%s | ELORA",
   },
   description:
-    "Discover quality products and enjoy a seamless online shopping experience with ZENVORA.",
+    "Discover thoughtfully selected products and enjoy a seamless shopping experience with ELORA.",
 };
 
 export default function RootLayout({
