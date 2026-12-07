@@ -30,6 +30,19 @@ export default function ProductList() {
   const search = params.get("search") || "";
   const sort = params.get("sort") || "newest";
 
+  const category = params.get("category") || "";
+  const subCategory = params.get("subCategory") || "";
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!loading && (category || subCategory)) {
+      resultsRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [loading, category, subCategory]);
+
   useEffect(() => {
     setSearchInput(search);
   }, [search]);
@@ -274,7 +287,7 @@ export default function ProductList() {
       </div>
 
       {/* Product Results */}
-      <div>
+      <div ref={resultsRef} className="scroll-mt-24">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">

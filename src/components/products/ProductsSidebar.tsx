@@ -7,30 +7,44 @@ export default async function ProductsSidebar() {
   await connection();
   await connectDB();
 
-  const [categoryData, subCategoryData, brandData, priceData] =
-    await Promise.all([
-      Product.distinct("category", { isActive: true }),
-      Product.distinct("subCategory", { isActive: true }),
-      Product.distinct("brand", { isActive: true }),
-      Product.aggregate([
-        { $match: { isActive: true } },
-        {
-          $group: {
-            _id: null,
-            minPrice: { $min: "$price" },
-            maxPrice: { $max: "$price" },
-          },
+  const [categoryData, brandData, priceData] = await Promise.all([
+    Product.aggregate([
+      { $match: { isActive: true } },
+      {
+        $group: {
+          _id: "$category",
+          subCategories: { $addToSet: "$subCategory" },
         },
-      ]),
-    ]);
+      },
+      { $sort: { _id: 1 } },
+    ]),
+    Product.distinct("brand", { isActive: true }),
+    Product.aggregate([
+      { $match: { isActive: true } },
+      {
+        $group: {
+          _id: null,
+          minPrice: { $min: "$price" },
+          maxPrice: { $max: "$price" },
+        },
+      },
+    ]),
+  ]);
 
-  const categories = categoryData.filter(
-    (value): value is string => typeof value === "string" && value.length > 0,
-  );
+  const categorySubCategories: Record<string, string[]> = {};
 
-  const subCategories = subCategoryData.filter(
-    (value): value is string => typeof value === "string" && value.length > 0,
-  );
+  for (const item of categoryData) {
+    if (typeof item._id !== "string" || !item._id.trim()) continue;
+
+    categorySubCategories[item._id] = (item.subCategories as unknown[])
+      .filter(
+        (value): value is string =>
+          typeof value === "string" && value.trim().length > 0,
+      )
+      .sort((a, b) => a.localeCompare(b));
+  }
+
+  const categories = Object.keys(categorySubCategories);
 
   const brands = brandData.filter(
     (value): value is string => typeof value === "string" && value.length > 0,
@@ -42,7 +56,7 @@ export default async function ProductsSidebar() {
   return (
     <ProductFilters
       categories={categories}
-      subCategories={subCategories}
+      categorySubCategories={categorySubCategories}
       brands={brands}
       minProductPrice={minProductPrice}
       maxProductPrice={maxProductPrice}

@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 interface ProductFiltersProps {
   categories: string[];
-  subCategories: string[];
+  categorySubCategories: Record<string, string[]>;
   brands: string[];
   minProductPrice: number;
   maxProductPrice: number;
@@ -13,7 +13,7 @@ interface ProductFiltersProps {
 
 export default function ProductFilters({
   categories,
-  subCategories,
+  categorySubCategories,
   brands,
   minProductPrice,
   maxProductPrice,
@@ -24,6 +24,12 @@ export default function ProductFilters({
 
   const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") || "");
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "");
+
+  const selectedCategory = searchParams.get("category") || "";
+
+  const availableSubCategories = selectedCategory
+    ? categorySubCategories[selectedCategory] || []
+    : [];
 
   useEffect(() => {
     setMinPrice(searchParams.get("minPrice") || "");
@@ -37,6 +43,12 @@ export default function ProductFilters({
       params.set(key, value);
     } else {
       params.delete(key);
+    }
+
+    // A subcategory belongs to its selected category.
+    // Reset it whenever the category changes.
+    if (key === "category") {
+      params.delete("subCategory");
     }
 
     params.delete("page");
@@ -114,6 +126,7 @@ export default function ProductFilters({
       </div>
 
       <div className="space-y-6">
+        {/* Category */}
         <div>
           <label
             htmlFor="filter-category"
@@ -124,11 +137,12 @@ export default function ProductFilters({
 
           <select
             id="filter-category"
-            value={searchParams.get("category") || ""}
+            value={selectedCategory}
             onChange={(event) => updateFilter("category", event.target.value)}
             className={inputClass}
           >
             <option value="">All categories</option>
+
             {categories.map((category) => (
               <option key={category} value={category}>
                 {category}
@@ -137,31 +151,36 @@ export default function ProductFilters({
           </select>
         </div>
 
-        <div>
-          <label
-            htmlFor="filter-subcategory"
-            className="mb-2 block text-sm font-semibold text-foreground"
-          >
-            Subcategory
-          </label>
+        {/* Show only the selected category's subcategories */}
+        {selectedCategory && availableSubCategories.length > 0 && (
+          <div>
+            <label
+              htmlFor="filter-subcategory"
+              className="mb-2 block text-sm font-semibold text-foreground"
+            >
+              Subcategory
+            </label>
 
-          <select
-            id="filter-subcategory"
-            value={searchParams.get("subCategory") || ""}
-            onChange={(event) =>
-              updateFilter("subCategory", event.target.value)
-            }
-            className={inputClass}
-          >
-            <option value="">All subcategories</option>
-            {subCategories.map((subCategory) => (
-              <option key={subCategory} value={subCategory}>
-                {subCategory}
-              </option>
-            ))}
-          </select>
-        </div>
+            <select
+              id="filter-subcategory"
+              value={searchParams.get("subCategory") || ""}
+              onChange={(event) =>
+                updateFilter("subCategory", event.target.value)
+              }
+              className={inputClass}
+            >
+              <option value="">All subcategories</option>
 
+              {availableSubCategories.map((subCategory) => (
+                <option key={subCategory} value={subCategory}>
+                  {subCategory}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Brand */}
         <div>
           <label
             htmlFor="filter-brand"
@@ -177,6 +196,7 @@ export default function ProductFilters({
             className={inputClass}
           >
             <option value="">All brands</option>
+
             {brands.map((brand) => (
               <option key={brand} value={brand}>
                 {brand}
@@ -185,6 +205,7 @@ export default function ProductFilters({
           </select>
         </div>
 
+        {/* Price Range */}
         <div>
           <h3 className="mb-3 text-sm font-semibold text-foreground">
             Price Range
