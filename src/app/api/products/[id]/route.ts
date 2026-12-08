@@ -123,6 +123,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 }
 
+// PUT uses the same validated update logic as PATCH.
+export async function PUT(request: NextRequest, context: RouteContext) {
+  return PATCH(request, context);
+}
+
 export async function DELETE(request: NextRequest, context: RouteContext) {
   const auth = await authenticateApiRequest(request);
 
