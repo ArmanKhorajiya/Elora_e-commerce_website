@@ -18,6 +18,7 @@ interface OrderItem {
 
 interface Order {
   _id: string;
+  orderNumber?: string;
   user:
     | {
         name?: string;
@@ -28,6 +29,13 @@ interface Order {
   totalAmount: number;
   status: OrderStatus;
   createdAt: string;
+}
+
+interface Pagination {
+  page: number;
+  limit: number;
+  totalOrders: number;
+  totalPages: number;
 }
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -74,12 +82,30 @@ export default function AdminOrdersPage() {
   const [message, setMessage] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<Pagination>({
+    page: 1,
+    limit: 10,
+    totalOrders: 0,
+    totalPages: 0,
+  });
+
   const fetchOrders = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch("/api/admin/orders", {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: "10",
+      });
+
+      if (search.trim()) {
+        params.set("search", search.trim());
+      }
+
+      const response = await fetch(`/api/admin/orders?${params.toString()}`, {
         cache: "no-store",
       });
 
@@ -90,12 +116,22 @@ export default function AdminOrdersPage() {
       }
 
       setOrders(data.orders || []);
+
+      setPagination(
+        data.pagination || {
+          page,
+          limit: 10,
+          totalOrders: 0,
+          totalPages: 0,
+        },
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
+      setOrders([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, search]);
 
   useEffect(() => {
     fetchOrders();
@@ -187,6 +223,32 @@ export default function AdminOrdersPage() {
           </button>
         </div>
 
+        <div className="mb-6 rounded-xl border border-gray-800 bg-gray-900 p-4">
+          <label
+            htmlFor="order-search"
+            className="mb-2 block text-sm font-medium text-gray-300"
+          >
+            Search Orders
+          </label>
+
+          <input
+            id="order-search"
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by order number, customer, email, phone, city..."
+            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-4 py-3 text-sm text-white outline-none placeholder:text-gray-500 focus:border-white"
+          />
+
+          <p className="mt-2 text-xs text-gray-500">
+            Search by order number, customer name, email, phone, city, postal
+            code, or order ID.
+          </p>
+        </div>
+
         {error && (
           <div className="mb-6 rounded-lg border border-red-800 bg-red-950/40 p-4 text-red-300">
             {error}
@@ -205,7 +267,9 @@ export default function AdminOrdersPage() {
           </div>
         ) : orders.length === 0 ? (
           <div className="rounded-xl border border-gray-800 bg-gray-900 p-8 text-center text-gray-400">
-            No orders found.
+            {search.trim()
+              ? "No orders match your search."
+              : "No orders found."}
           </div>
         ) : (
           <div className="space-y-6">
@@ -220,13 +284,24 @@ export default function AdminOrdersPage() {
                 >
                   <div className="flex flex-col justify-between gap-4 border-b border-gray-800 pb-5 sm:flex-row sm:items-start">
                     <div>
-                      <p className="text-sm text-gray-400">Order ID</p>
-                      <p className="mt-1 break-all font-mono text-sm">
+                      <p className="text-sm text-gray-400">Order Number</p>
+                      <p className="mt-1 font-mono text-sm">
+                        {order.orderNumber || order._id}
+                      </p>
+
+                      <p className="mt-3 text-sm text-gray-400">Order ID</p>
+                      <p className="mt-1 break-all font-mono text-xs text-gray-500">
                         {order._id}
                       </p>
 
                       <p className="mt-3 text-sm text-gray-400">Customer</p>
                       <p className="mt-1 font-medium">{getCustomer(order)}</p>
+
+                      {typeof order.user !== "string" && order.user?.email && (
+                        <p className="mt-1 text-sm text-gray-400">
+                          {order.user.email}
+                        </p>
+                      )}
 
                       <p className="mt-2 text-sm text-gray-400">
                         {formatDate(order.createdAt)}
@@ -330,6 +405,49 @@ export default function AdminOrdersPage() {
               );
             })}
           </div>
+        )}
+
+        {!loading && pagination.totalPages > 1 && (
+          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border border-gray-800 bg-gray-900 p-4 sm:flex-row">
+            <p className="text-sm text-gray-400">
+              Showing page {pagination.page} of {pagination.totalPages} (
+              {pagination.totalOrders} orders)
+            </p>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={page <= 1}
+                className="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+
+              <span className="text-sm text-gray-300">
+                {pagination.page} / {pagination.totalPages}
+              </span>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setPage((current) =>
+                    Math.min(pagination.totalPages, current + 1),
+                  )
+                }
+                disabled={page >= pagination.totalPages}
+                className="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!loading && pagination.totalOrders > 0 && (
+          <p className="mt-4 text-center text-xs text-gray-500">
+            Total orders: {pagination.totalOrders}
+          </p>
         )}
       </div>
     </main>
