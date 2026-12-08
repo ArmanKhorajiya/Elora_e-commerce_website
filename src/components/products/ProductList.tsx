@@ -24,24 +24,12 @@ export default function ProductList() {
   const [totalProducts, setTotalProducts] = useState(0);
 
   const appendRequest = useRef(false);
+  const searchSectionRef = useRef<HTMLDivElement>(null);
 
   const params = new URLSearchParams(queryString);
   const page = Math.max(1, Number(params.get("page")) || 1);
   const search = params.get("search") || "";
   const sort = params.get("sort") || "newest";
-
-  const category = params.get("category") || "";
-  const subCategory = params.get("subCategory") || "";
-  const resultsRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!loading && (category || subCategory)) {
-      resultsRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-  }, [loading, category, subCategory]);
 
   useEffect(() => {
     setSearchInput(search);
@@ -126,8 +114,9 @@ export default function ProductList() {
 
     const query = nextParams.toString();
 
+    // Keep the current scroll position during client-side navigation.
     router.push(query ? `/products?${query}` : "/products", {
-      scroll: !append,
+      scroll: false,
     });
   }
 
@@ -177,6 +166,13 @@ export default function ProductList() {
     );
   }
 
+  function handleSearchFocus() {
+    searchSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
   return (
     <section className="space-y-8">
       {/* Products Hero */}
@@ -217,7 +213,10 @@ export default function ProductList() {
       </div>
 
       {/* Search and Sorting */}
-      <div className="rounded-2xl border border-(--border) bg-(--surface) p-4 shadow-sm sm:p-6">
+      <div
+        ref={searchSectionRef}
+        className="scroll-mt-4 rounded-2xl border border-(--border) bg-(--surface) p-4 shadow-sm sm:p-6"
+      >
         <div className="mb-5">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
             Browse collection
@@ -249,6 +248,7 @@ export default function ProductList() {
                 type="search"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
+                onFocus={handleSearchFocus}
                 placeholder="Search products..."
                 aria-label="Search products"
                 className="w-full rounded-xl border border-(--border) bg-background py-3 pl-11 pr-4 text-sm text-foreground outline-none transition placeholder:text-(--muted) focus:border-[#C5A880] focus:ring-2 focus:ring-[#C5A880]/20"
@@ -287,7 +287,7 @@ export default function ProductList() {
       </div>
 
       {/* Product Results */}
-      <div ref={resultsRef} className="scroll-mt-24">
+      <div>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A880]">
@@ -346,7 +346,7 @@ export default function ProductList() {
             </p>
 
             <button
-              onClick={() => router.push("/products")}
+              onClick={() => router.push("/products", { scroll: false })}
               className="mt-6 rounded-xl bg-[#0A1124] px-6 py-3 text-sm font-semibold text-[#FBF9F4] transition hover:bg-[#17243A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5A880]"
             >
               View all products
