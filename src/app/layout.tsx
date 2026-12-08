@@ -5,6 +5,7 @@ import { SessionProvider } from "next-auth/react";
 import { WishlistProvider } from "@/content/WishlistContext";
 import { CartProvider } from "@/content/CartContext";
 import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
 
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({
               <CartProvider>
                 <Navbar />
                 {children}
+                <Footer />
               </CartProvider>
             </WishlistProvider>
           </SessionProvider>
