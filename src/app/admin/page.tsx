@@ -217,17 +217,22 @@ export default async function AdminPage() {
               </Link>
             </div>
 
-            <div className={`${cardClass} p-6`}>
+            <Link
+              href="/admin/customers"
+              className={`${cardClass} group block p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#C5A880]/45`}
+            >
               <p className="text-xs font-medium tracking-wide text-[#FBF9F4]/55">
                 Total Customers
               </p>
+
               <p className="mt-3 text-3xl font-semibold text-[#C5A880]">
                 {stats.storeStats.totalCustomers}
               </p>
-              <p className="mt-4 text-xs text-[#FBF9F4]/40">
-                Registered user accounts
-              </p>
-            </div>
+
+              <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-[#C5A880] transition-colors group-hover:text-[#FBF9F4]">
+                View customers <span aria-hidden="true">→</span>
+              </span>
+            </Link>
           </div>
         </section>
 
