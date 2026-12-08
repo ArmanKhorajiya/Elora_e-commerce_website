@@ -9,6 +9,7 @@ import { useCart } from "@/content/CartContext";
 
 interface ProductDetailsClientProps {
   id: string;
+  initialProduct: Product;
 }
 
 interface ProductReview {
@@ -28,12 +29,13 @@ interface ProductReview {
 
 export default function ProductDetailsClient({
   id,
+  initialProduct,
 }: ProductDetailsClientProps) {
-  const [product, setProduct] = useState<Product | null>(null);
+  const [product] = useState<Product>(initialProduct);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading] = useState(false);
   const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error] = useState("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -48,59 +50,6 @@ export default function ProductDetailsClient({
 
   const canShop =
     status === "unauthenticated" || (status === "authenticated" && !isAdmin);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function fetchProduct() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await fetch(`/api/products/${id}`, {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error("Product not found");
-          }
-
-          throw new Error("Failed to load product details");
-        }
-
-        const data = await response.json();
-        const productData: Product = data.product ?? data;
-
-        setProduct(productData);
-        setQuantity(1);
-        setSelectedVariant("");
-        setVariantError("");
-        setAddedToCart(false);
-        setSelectedImageIndex(0);
-        setImageFailed(false);
-      } catch (error: unknown) {
-        if (error instanceof Error && error.name === "AbortError") {
-          return;
-        }
-
-        setError(
-          error instanceof Error ? error.message : "Something went wrong",
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    fetchProduct();
-
-    return () => {
-      controller.abort();
-    };
-  }, [id]);
 
   useEffect(() => {
     const controller = new AbortController();

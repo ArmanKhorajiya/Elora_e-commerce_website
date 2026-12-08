@@ -1,9 +1,10 @@
 import mongoose from "mongoose";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 
 import connectDB from "@/lib/mongodb";
 import Product from "@/models/Product";
+import type { Product as ProductType } from "@/types/product";
 
 import ProductDetailsClient from "./ProductDetailsClient";
 
@@ -11,33 +12,49 @@ type ProductDetailsRouteProps = {
   params: Promise<{ id: string }>;
 };
 
+async function getActiveProduct(id: string): Promise<ProductType | null> {
+  "use cache";
+
+  cacheLife({
+    stale: 60,
+    revalidate: 60,
+    expire: 3600,
+  });
+  cacheTag("products");
+
+  await connectDB();
+
+  const product = await Product.findOne({
+    _id: id,
+    isActive: true,
+  }).lean();
+
+  if (!product) {
+    return null;
+  }
+
+  return {
+    ...product,
+    _id: product._id.toString(),
+    createdAt: product.createdAt.toISOString(),
+    updatedAt: product.updatedAt.toISOString(),
+  } as ProductType;
+}
+
 export default async function ProductDetailsRoute({
   params,
 }: ProductDetailsRouteProps) {
-  // Wait for an incoming request before accessing dynamic data.
-  await connection();
-
   const { id } = await params;
 
-  // Invalid product ID
   if (!mongoose.isValidObjectId(id)) {
     notFound();
   }
 
-  await connectDB();
+  const product = await getActiveProduct(id);
 
-  // Check whether the product exists and is active.
-  const product = await Product.findOne({
-    _id: id,
-    isActive: true,
-  })
-    .select("_id")
-    .lean();
-
-  // Product does not exist or has been deactivated.
   if (!product) {
     notFound();
   }
 
-  return <ProductDetailsClient id={id} />;
+  return <ProductDetailsClient id={id} initialProduct={product} />;
 }
