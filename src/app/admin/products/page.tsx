@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,7 +20,6 @@ import {
   deactivateProductAction,
 } from "@/actions/product.actions";
 
-// Product form validation
 const productFormSchema = z.object({
   name: z
     .string()
@@ -65,11 +72,8 @@ const productFormSchema = z.object({
   }, "Enter at least one valid image URL"),
 
   category: z.string().trim().min(1, "Category is required"),
-
   subCategory: z.string(),
-
   brand: z.string(),
-
   variants: z.string(),
 
   sku: z
@@ -109,7 +113,18 @@ const emptyForm: ProductForm = {
   tags: "",
 };
 
-export default function AdminProductsPage() {
+type AdminProductsPageProps = {
+  initialMode?: "new" | "edit";
+  productId?: string;
+};
+
+export default function AdminProductsPage({
+  initialMode,
+  productId,
+}: AdminProductsPageProps) {
+  const router = useRouter();
+  const initialRouteHandled = useRef(false);
+
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -128,7 +143,6 @@ export default function AdminProductsPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formError, setFormError] = useState("");
 
-  // Image URL inputs are managed with React state.
   const [imageUrls, setImageUrls] = useState<string[]>([""]);
 
   const {
@@ -180,38 +194,33 @@ export default function AdminProductsPage() {
     fetchProducts();
   }, [fetchProducts]);
 
-  function generateSlug(value: string) {
-    return value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-  }
+  // Open the existing form when entering the dedicated Add/Edit routes.
+  useEffect(() => {
+    if (!initialMode || loading || initialRouteHandled.current) return;
 
-  function updateImageUrls(nextUrls: string[]) {
-    setImageUrls(nextUrls);
+    initialRouteHandled.current = true;
 
-    setValue("images", nextUrls, {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-  }
+    if (initialMode === "new") {
+      setEditingProduct(null);
+      setImageUrls([""]);
+      reset(emptyForm);
+      setFormError("");
+      setShowForm(true);
+      setMessage("");
+      return;
+    }
 
-  function openAddForm() {
-    setEditingProduct(null);
-    setImageUrls([""]);
-    reset(emptyForm);
-    setFormError("");
-    setShowForm(true);
-    setMessage("");
-  }
+    const product = products.find((item) => item._id === productId);
 
-  function openEditForm(product: Product) {
-    setEditingProduct(product);
+    if (!product) {
+      setError("The requested product could not be found.");
+      return;
+    }
 
     const existingImages =
       product.images && product.images.length > 0 ? product.images : [""];
 
+    setEditingProduct(product);
     setImageUrls(existingImages);
 
     reset({
@@ -236,6 +245,23 @@ export default function AdminProductsPage() {
     setFormError("");
     setShowForm(true);
     setMessage("");
+  }, [initialMode, productId, loading, products, reset]);
+
+  function generateSlug(value: string) {
+    return value
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
+  function updateImageUrls(nextUrls: string[]) {
+    setImageUrls(nextUrls);
+
+    setValue("images", nextUrls, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
   }
 
   function closeForm() {
@@ -246,6 +272,7 @@ export default function AdminProductsPage() {
     setImageUrls([""]);
     reset(emptyForm);
     setFormError("");
+    router.replace("/admin/products");
   }
 
   async function onSubmit(values: ProductForm) {
@@ -317,6 +344,7 @@ export default function AdminProductsPage() {
       setMessage(result.message);
 
       await fetchProducts();
+      router.replace("/admin/products");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -383,12 +411,12 @@ export default function AdminProductsPage() {
             </p>
           </div>
 
-          <button
-            onClick={openAddForm}
+          <Link
+            href="/admin/products/new"
             className="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
           >
             + Add Product
-          </button>
+          </Link>
         </div>
 
         {error && (
@@ -543,12 +571,12 @@ export default function AdminProductsPage() {
 
                       <td className="px-5 py-4">
                         <div className="flex justify-end gap-2">
-                          <button
-                            onClick={() => openEditForm(product)}
+                          <Link
+                            href={`/admin/products/${product._id}/edit`}
                             className="rounded-lg border border-gray-700 px-3 py-2 text-xs font-medium transition hover:bg-gray-700"
                           >
                             Edit
-                          </button>
+                          </Link>
 
                           <button
                             onClick={() => deleteProduct(product)}
