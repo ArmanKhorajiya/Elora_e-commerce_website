@@ -60,16 +60,22 @@ export async function getOrderReviews(orderId: string, userId: string) {
     _id: orderId,
     user: new mongoose.Types.ObjectId(userId),
   })
-    .select("_id")
+    .select("_id items.product")
     .lean();
 
   if (!order) {
     throw new Error("ORDER_NOT_FOUND");
   }
 
+  const productIds = order.items.map((item) => item.product);
+
+  if (productIds.length === 0) {
+    return [];
+  }
+
   return Review.find({
-    order: order._id,
     user: new mongoose.Types.ObjectId(userId),
+    product: { $in: productIds },
   })
     .populate("product", "name")
     .sort({ createdAt: -1 })
@@ -204,6 +210,7 @@ export async function deleteUserReview(reviewId: string, userId: string) {
   await connectDB();
 
   const session = await mongoose.startSession();
+  let deletedProductId = "";
 
   try {
     await session.withTransaction(async () => {
@@ -216,6 +223,8 @@ export async function deleteUserReview(reviewId: string, userId: string) {
         throw new Error("REVIEW_NOT_FOUND");
       }
 
+      deletedProductId = review.product.toString();
+
       await Review.deleteOne(
         {
           _id: review._id,
@@ -226,6 +235,8 @@ export async function deleteUserReview(reviewId: string, userId: string) {
 
       await recalculateProductRating(review.product, session);
     });
+
+    return deletedProductId;
   } finally {
     await session.endSession();
   }

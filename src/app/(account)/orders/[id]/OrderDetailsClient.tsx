@@ -4,6 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import {
+  createReviewAction,
+  updateReviewAction,
+  deleteReviewAction,
+} from "@/actions/review.actions";
+
 type OrderStatus =
   | "pending"
   | "confirmed"
@@ -64,6 +70,20 @@ interface Order {
   deliveredAt?: string;
   createdAt: string;
   shippingAddress?: ShippingAddress;
+}
+
+interface ReviewRecord {
+  _id: string;
+  product:
+    | string
+    | {
+        _id: string;
+        name?: string;
+      };
+  rating: number;
+  comment: string;
+  createdAt: string;
+  isVerifiedPurchase?: boolean;
 }
 
 const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -137,6 +157,300 @@ function getItemImage(item: OrderItem) {
   return "";
 }
 
+function getProductId(item: OrderItem) {
+  if (typeof item.product === "string") {
+    return item.product;
+  }
+
+  return item.product?._id || "";
+}
+
+function getReviewProductId(review: ReviewRecord) {
+  if (typeof review.product === "string") {
+    return review.product;
+  }
+
+  return review.product?._id || "";
+}
+
+interface ProductReviewPanelProps {
+  orderId: string;
+  productId: string;
+  productName: string;
+  existingReview?: ReviewRecord;
+  onRefresh: () => Promise<void>;
+}
+
+function ProductReviewPanel({
+  orderId,
+  productId,
+  productName,
+  existingReview,
+  onRefresh,
+}: ProductReviewPanelProps) {
+  const [rating, setRating] = useState(existingReview?.rating ?? 5);
+  const [comment, setComment] = useState(existingReview?.comment ?? "");
+  const [editing, setEditing] = useState(!existingReview);
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (existingReview) {
+      setRating(existingReview.rating);
+      setComment(existingReview.comment);
+      setEditing(false);
+    } else {
+      setRating(5);
+      setComment("");
+      setEditing(true);
+    }
+  }, [existingReview?._id, existingReview?.rating, existingReview?.comment]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!productId) {
+      setMessage("Product information is unavailable.");
+      return;
+    }
+
+    if (comment.trim().length < 3 || comment.trim().length > 1000) {
+      setMessage("Review must contain between 3 and 1000 characters.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setMessage("");
+
+      const result = existingReview
+        ? await updateReviewAction(existingReview._id, {
+            rating,
+            comment,
+          })
+        : await createReviewAction({
+            orderId,
+            productId,
+            rating,
+            comment,
+          });
+
+      setMessage(result.message);
+
+      if (result.success) {
+        setEditing(false);
+        await onRefresh();
+      }
+    } catch {
+      setMessage("Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!existingReview) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete your review for ${productName}?`,
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setSubmitting(true);
+      setMessage("");
+
+      const result = await deleteReviewAction(existingReview._id);
+
+      setMessage(result.message);
+
+      if (result.success) {
+        await onRefresh();
+      }
+    } catch {
+      setMessage("Unable to delete your review. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-lg border border-zinc-700 bg-zinc-950 p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h4 className="font-semibold text-white">Product Review</h4>
+
+        {existingReview && !editing && (
+          <span className="rounded-full bg-green-500/10 px-3 py-1 text-xs font-medium text-green-400">
+            Reviewed
+          </span>
+        )}
+      </div>
+
+      {existingReview && !editing ? (
+        <div>
+          <div
+            className="mb-2 flex items-center gap-1 text-lg text-yellow-400"
+            aria-label={`${existingReview.rating} out of 5 stars`}
+          >
+            {Array.from({ length: 5 }, (_, index) => (
+              <span key={index}>
+                {index < existingReview.rating ? "★" : "☆"}
+              </span>
+            ))}
+          </div>
+
+          <p className="text-sm leading-6 text-zinc-300">
+            {existingReview.comment}
+          </p>
+
+          <p className="mt-2 text-xs text-zinc-500">
+            Submitted on{" "}
+            {new Date(existingReview.createdAt).toLocaleDateString("en-IN")}
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setMessage("");
+                setEditing(true);
+              }}
+              className="rounded-lg border border-indigo-500/40 px-4 py-2 text-sm font-medium text-indigo-300 transition hover:bg-indigo-500/10 disabled:opacity-50"
+            >
+              Edit Review
+            </button>
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleDelete}
+              className="rounded-lg border border-red-500/40 px-4 py-2 text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+            >
+              {submitting ? "Please wait..." : "Delete Review"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="mb-2 block text-sm font-medium text-zinc-300">
+              Your Rating
+            </label>
+
+            <div className="flex items-center gap-1">
+              {Array.from({ length: 5 }, (_, index) => {
+                const value = index + 1;
+
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => setRating(value)}
+                    aria-label={`Rate ${value} out of 5 stars`}
+                    aria-pressed={rating === value}
+                    className={`text-3xl transition disabled:opacity-50 ${
+                      value <= rating
+                        ? "text-yellow-400"
+                        : "text-zinc-600 hover:text-yellow-400"
+                    }`}
+                  >
+                    ★
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor={`review-comment-${productId}`}
+              className="mb-2 block text-sm font-medium text-zinc-300"
+            >
+              Your Review
+            </label>
+
+            <textarea
+              id={`review-comment-${productId}`}
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+              rows={4}
+              minLength={3}
+              maxLength={1000}
+              required
+              disabled={submitting}
+              placeholder="Share your experience with this product..."
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-indigo-500 disabled:opacity-50"
+            />
+
+            <p className="mt-1 text-right text-xs text-zinc-500">
+              {comment.length}/1000 characters
+            </p>
+          </div>
+
+          {message && (
+            <p
+              role="status"
+              className={`text-sm ${
+                message.toLowerCase().includes("success")
+                  ? "text-green-400"
+                  : "text-red-400"
+              }`}
+            >
+              {message}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="submit"
+              disabled={submitting || comment.trim().length < 3}
+              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting
+                ? "Please wait..."
+                : existingReview
+                  ? "Save Changes"
+                  : "Submit Review"}
+            </button>
+
+            {existingReview && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  setRating(existingReview.rating);
+                  setComment(existingReview.comment);
+                  setEditing(false);
+                  setMessage("");
+                }}
+                className="rounded-lg border border-zinc-700 px-5 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+
+      {message && existingReview && !editing && (
+        <p
+          role="status"
+          className={`mt-3 text-sm ${
+            message.toLowerCase().includes("success")
+              ? "text-green-400"
+              : "text-red-400"
+          }`}
+        >
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function OrderDetailsPage() {
   const params = useParams<{ id: string }>();
   const orderId = params.id;
@@ -146,6 +460,10 @@ export default function OrderDetailsPage() {
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
+
+  const [reviews, setReviews] = useState<ReviewRecord[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsError, setReviewsError] = useState("");
 
   const fetchOrder = useCallback(async () => {
     try {
@@ -174,9 +492,40 @@ export default function OrderDetailsPage() {
     }
   }, [orderId]);
 
+  const fetchReviews = useCallback(async () => {
+    try {
+      setReviewsLoading(true);
+      setReviewsError("");
+
+      const response = await fetch(`/api/orders/${orderId}/reviews`, {
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load reviews.");
+      }
+
+      setReviews(data.reviews || []);
+    } catch (err) {
+      setReviewsError(
+        err instanceof Error ? err.message : "Unable to load reviews.",
+      );
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [orderId]);
+
   useEffect(() => {
     fetchOrder();
   }, [fetchOrder]);
+
+  useEffect(() => {
+    if (order?.status === "delivered") {
+      fetchReviews();
+    }
+  }, [order?.status, fetchReviews]);
 
   async function updateOrder(status: "cancelled" | "return_requested") {
     if (!order) return;
@@ -266,7 +615,6 @@ export default function OrderDetailsPage() {
   const showReturn = canRequestReturn(order);
   const deliveredDate = getDeliveredDate(order);
 
-  // Fallbacks keep older orders compatible with the updated page.
   const subtotal =
     order.subtotal ??
     order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -341,41 +689,68 @@ export default function OrderDetailsPage() {
           <div className="space-y-5">
             {order.items.map((item, index) => {
               const image = getItemImage(item);
+              const productId = getProductId(item);
+
+              const existingReview = reviews.find(
+                (review) => getReviewProductId(review) === productId,
+              );
 
               return (
                 <div
-                  key={`${typeof item.product === "string" ? item.product : item.product?._id}-${index}`}
-                  className="flex flex-wrap items-center gap-4 border-b border-zinc-800 pb-5 last:border-0 last:pb-0"
+                  key={`${productId}-${index}`}
+                  className="border-b border-zinc-800 pb-5 last:border-0 last:pb-0"
                 >
-                  {image ? (
-                    <img
-                      src={image}
-                      alt={item.name}
-                      className="h-20 w-20 rounded-lg border border-zinc-700 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-xs text-zinc-500">
-                      No Image
-                    </div>
-                  )}
-
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-medium">{item.name}</h3>
-
-                    {item.variant && (
-                      <p className="mt-1 text-sm text-indigo-300">
-                        Variant: {item.variant}
-                      </p>
+                  <div className="flex flex-wrap items-center gap-4">
+                    {image ? (
+                      <img
+                        src={image}
+                        alt={item.name}
+                        className="h-20 w-20 rounded-lg border border-zinc-700 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-xs text-zinc-500">
+                        No Image
+                      </div>
                     )}
 
-                    <p className="mt-1 text-sm text-zinc-400">
-                      {formatPrice(item.price)} × {item.quantity}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-medium">{item.name}</h3>
+
+                      {item.variant && (
+                        <p className="mt-1 text-sm text-indigo-300">
+                          Variant: {item.variant}
+                        </p>
+                      )}
+
+                      <p className="mt-1 text-sm text-zinc-400">
+                        {formatPrice(item.price)} × {item.quantity}
+                      </p>
+                    </div>
+
+                    <p className="font-semibold">
+                      {formatPrice(item.price * item.quantity)}
                     </p>
                   </div>
 
-                  <p className="font-semibold">
-                    {formatPrice(item.price * item.quantity)}
-                  </p>
+                  {order.status === "delivered" && productId && (
+                    <div className="mt-4">
+                      {reviewsLoading ? (
+                        <p className="text-sm text-zinc-500">
+                          Loading product review...
+                        </p>
+                      ) : reviewsError ? (
+                        <p className="text-sm text-red-400">{reviewsError}</p>
+                      ) : (
+                        <ProductReviewPanel
+                          orderId={orderId}
+                          productId={productId}
+                          productName={item.name}
+                          existingReview={existingReview}
+                          onRefresh={fetchReviews}
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

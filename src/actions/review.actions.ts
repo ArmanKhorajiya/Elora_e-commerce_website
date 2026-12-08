@@ -90,6 +90,7 @@ export async function createReviewAction(
 
     revalidateReviewPages();
     revalidatePath(`/orders/${orderId}`);
+    revalidatePath(`/products/${productId}`);
 
     return {
       success: true,
@@ -183,9 +184,10 @@ export async function deleteReviewAction(
   }
 
   try {
-    await deleteUserReview(reviewId, user.id);
+    const productId = await deleteUserReview(reviewId, user.id);
 
     revalidateReviewPages();
+    revalidatePath(`/products/${productId}`);
 
     return {
       success: true,
