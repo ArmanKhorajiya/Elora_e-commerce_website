@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import type { OrderStatus } from "@/models/Order";
 import {
@@ -40,7 +40,11 @@ interface Pagination {
   totalPages: number;
 }
 
-type StatusFilter = "all" | OrderStatus;
+type StatusFilter =
+  | "all"
+  | OrderStatus
+  | "confirmed,shipped"
+  | "cancelled,rejected";
 
 const statusLabels: Record<OrderStatus, string> = {
   pending: "Pending",
@@ -99,8 +103,32 @@ function getStatusStyle(status: OrderStatus) {
 }
 
 export default function AdminOrdersPage() {
-  const router = useRouter();
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
+    const status = searchParams.get("status");
 
+    if (!status) return "pending";
+    if (status === "all") return "all";
+
+    const validStatuses = [
+      "pending",
+      "confirmed",
+      "shipped",
+      "delivered",
+      "cancelled",
+      "rejected",
+      "return_requested",
+      "returned",
+      "return_rejected",
+    ];
+
+    const requestedStatuses = status.split(",");
+
+    return requestedStatuses.every((item) => validStatuses.includes(item))
+      ? (status as StatusFilter)
+      : "pending";
+  });
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -108,7 +136,6 @@ export default function AdminOrdersPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   const [page, setPage] = useState(1);
 
   const [pagination, setPagination] = useState<Pagination>({
@@ -363,7 +390,13 @@ export default function AdminOrdersPage() {
             {search.trim()
               ? "No orders match your search and selected status."
               : statusFilter !== "all"
-                ? `No ${statusLabels[statusFilter]} orders found.`
+                ? `No ${
+                    statusFilter === "confirmed,shipped"
+                      ? "In Progress"
+                      : statusFilter === "cancelled,rejected"
+                        ? "Cancelled / Rejected"
+                        : statusLabels[statusFilter as OrderStatus]
+                  } orders found.`
                 : "No orders found."}
           </div>
         ) : (

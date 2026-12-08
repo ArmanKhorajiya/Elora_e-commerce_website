@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 type Period = "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
 
@@ -37,6 +38,8 @@ function formatCurrency(amount: number) {
 
 export default function AdminAnalyticsPage() {
   const [period, setPeriod] = useState<Period>("monthly");
+  const searchParams = useSearchParams();
+  const range = searchParams.get("range");
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -46,7 +49,13 @@ export default function AdminAnalyticsPage() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`/api/admin/analytics?period=${period}`, {
+      const query = new URLSearchParams({ period });
+
+      if (range) {
+        query.set("range", range);
+      }
+
+      const response = await fetch(`/api/admin/analytics?${query.toString()}`, {
         method: "GET",
         cache: "no-store",
       });
@@ -63,7 +72,7 @@ export default function AdminAnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, [period]);
+  }, [period, range]);
 
   useEffect(() => {
     fetchAnalytics();

@@ -35,48 +35,56 @@ const orderStatCards = [
   {
     key: "total",
     title: "Total Orders",
+    href: "/admin/orders?status=all",
     color: "text-[#FBF9F4]",
     accent: "bg-[#C5A880]",
   },
   {
     key: "pending",
     title: "Pending Orders",
+    href: "/admin/orders?status=pending",
     color: "text-amber-300",
     accent: "bg-amber-400",
   },
   {
     key: "inProgress",
     title: "In Progress",
+    href: "/admin/orders?status=confirmed,shipped",
     color: "text-sky-300",
     accent: "bg-sky-400",
   },
   {
     key: "delivered",
     title: "Delivered Orders",
+    href: "/admin/orders?status=delivered",
     color: "text-emerald-300",
     accent: "bg-emerald-400",
   },
   {
     key: "cancelledOrRejected",
     title: "Cancelled / Rejected",
+    href: "/admin/orders?status=cancelled,rejected",
     color: "text-rose-300",
     accent: "bg-rose-400",
   },
   {
     key: "waitingReturns",
     title: "Return Requests",
+    href: "/admin/orders?status=return_requested",
     color: "text-orange-300",
     accent: "bg-orange-400",
   },
   {
     key: "returned",
     title: "Returned Orders",
+    href: "/admin/orders?status=returned",
     color: "text-purple-300",
     accent: "bg-purple-400",
   },
   {
     key: "returnRejected",
     title: "Return Rejected",
+    href: "/admin/orders?status=return_rejected",
     color: "text-gray-300",
     accent: "bg-gray-400",
   },
@@ -177,9 +185,10 @@ export default async function AdminPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {orderStatCards.map((card) => (
-              <div
+              <Link
                 key={card.key}
-                className={`${cardClass} relative overflow-hidden p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#C5A880]/40`}
+                href={card.href}
+                className={`${cardClass} group relative block overflow-hidden p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#C5A880]/40`}
               >
                 <span
                   className={`absolute left-0 top-5 h-9 w-1 rounded-r-full ${card.accent}`}
@@ -191,7 +200,10 @@ export default async function AdminPage() {
                 <p className={`mt-3 text-3xl font-semibold ${card.color}`}>
                   {stats.orderStats[card.key]}
                 </p>
-              </div>
+                <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-[#C5A880] transition-colors group-hover:text-[#FBF9F4]">
+                  View Details <span aria-hidden="true">→</span>
+                </span>
+              </Link>
             ))}
           </div>
         </section>

@@ -29,13 +29,28 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const periodParam = request.nextUrl.searchParams.get("period") || "monthly";
+    const searchParams = request.nextUrl.searchParams;
+
+    const periodParam = searchParams.get("period") || "monthly";
+    const rangeParam = searchParams.get("range");
+
+    const validRanges = ["today", "yesterday", "thisWeek", "lastWeek"] as const;
 
     if (!validPeriods.includes(periodParam as AnalyticsPeriod)) {
       return NextResponse.json({ message: "Invalid period" }, { status: 400 });
     }
 
-    const analytics = await getAdminAnalytics(periodParam as AnalyticsPeriod);
+    if (
+      rangeParam &&
+      !validRanges.includes(rangeParam as (typeof validRanges)[number])
+    ) {
+      return NextResponse.json({ message: "Invalid range" }, { status: 400 });
+    }
+
+    const analytics = await getAdminAnalytics(
+      periodParam as AnalyticsPeriod,
+      rangeParam as (typeof validRanges)[number] | undefined,
+    );
 
     return NextResponse.json(analytics, {
       headers: {

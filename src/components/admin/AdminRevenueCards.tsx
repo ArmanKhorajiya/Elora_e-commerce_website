@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
+import Link from "next/link";
 interface RevenueSummary {
   today: number;
   yesterday: number;
@@ -87,9 +87,10 @@ export default function AdminRevenueCards() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {revenueCards.map((card) => (
-            <div
+            <Link
               key={card.key}
-              className="group relative overflow-hidden rounded-xl border border-[#C5A880]/20 bg-[#101A30] p-5 shadow-[0_8px_28px_rgba(0,0,0,0.16)] transition-all duration-300 hover:-translate-y-1 hover:border-[#C5A880]/45"
+              href={`/admin/analytics?range=${card.key}`}
+              className="group relative block overflow-hidden rounded-xl border border-[#C5A880]/20 bg-[#101A30] p-5 shadow-[0_8px_28px_rgba(0,0,0,0.16)] transition-all duration-300 hover:-translate-y-1 hover:border-[#C5A880]/45"
             >
               <div
                 aria-hidden="true"
@@ -112,8 +113,11 @@ export default function AdminRevenueCards() {
                 <p className="mt-3 text-[11px] text-[#FBF9F4]/40">
                   {card.description}
                 </p>
+                <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-[#C5A880] transition-colors group-hover:text-[#FBF9F4]">
+                  View Details <span aria-hidden="true">→</span>
+                </span>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}

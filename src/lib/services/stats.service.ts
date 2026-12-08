@@ -9,13 +9,19 @@ import {
   getRevenueDateRanges,
   type AnalyticsPeriod,
 } from "@/lib/date-ranges";
-
-export async function getAdminAnalytics(period: AnalyticsPeriod) {
+type RevenueRangeKey = "today" | "yesterday" | "thisWeek" | "lastWeek";
+export async function getAdminAnalytics(
+  period: AnalyticsPeriod,
+  range?: RevenueRangeKey,
+) {
   await connectDB();
 
   const now = new Date();
   const revenueRanges = getRevenueDateRanges(now);
-  const selectedRange = getAnalyticsDateRange(period, now);
+
+  const selectedRange = range
+    ? revenueRanges[range]
+    : getAnalyticsDateRange(period, now);
 
   const revenueResult = await RevenueEntry.aggregate([
     {

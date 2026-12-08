@@ -54,7 +54,16 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get("status");
     const search = searchParams.get("search")?.trim() || "";
 
-    if (status && !allowedStatuses.includes(status as OrderStatus)) {
+    const requestedStatuses =
+      status && status !== "all"
+        ? status.split(",").map((item) => item.trim())
+        : [];
+
+    if (
+      requestedStatuses.some(
+        (item) => !allowedStatuses.includes(item as OrderStatus),
+      )
+    ) {
       return NextResponse.json(
         { message: "Invalid order status" },
         { status: 400 },
@@ -63,8 +72,12 @@ export async function GET(request: NextRequest) {
 
     const conditions: Record<string, unknown>[] = [];
 
-    if (status) {
-      conditions.push({ status: status as OrderStatus });
+    if (requestedStatuses.length === 1) {
+      conditions.push({ status: requestedStatuses[0] as OrderStatus });
+    } else if (requestedStatuses.length > 1) {
+      conditions.push({
+        status: { $in: requestedStatuses as OrderStatus[] },
+      });
     }
 
     if (search) {
