@@ -33,7 +33,7 @@ const productSchema = new Schema<IProduct>(
 
     slug: {
       type: String,
-      required: [true, "Product slug is required"],
+      required: true,
       unique: true,
       lowercase: true,
       trim: true,
@@ -145,7 +145,6 @@ const productSchema = new Schema<IProduct>(
 
 productSchema.index({ name: "text", description: "text" });
 productSchema.index({ category: 1, subCategory: 1 });
-productSchema.index({ brand: 1 });
 
 const Product: Model<IProduct> =
   mongoose.models.Product || mongoose.model<IProduct>("Product", productSchema);

@@ -196,7 +196,6 @@ const orderSchema = new Schema<IOrder>(
       min: 0,
       default: 0,
     },
-    // Retained for compatibility with existing pages and APIs.
     totalAmount: {
       type: Number,
       required: true,
@@ -234,7 +233,6 @@ const orderSchema = new Schema<IOrder>(
   { timestamps: true },
 );
 
-// Generate the order number and calculate totals before validating a new order.
 orderSchema.pre("validate", function () {
   if (!this.orderNumber) {
     const timestamp = Date.now().toString(36).toUpperCase();
@@ -256,7 +254,6 @@ orderSchema.pre("validate", function () {
   }
 });
 
-orderSchema.index({ orderNumber: 1 }, { unique: true, sparse: true });
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1 });
 
