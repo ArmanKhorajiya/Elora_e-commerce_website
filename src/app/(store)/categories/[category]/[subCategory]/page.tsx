@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 
 import connectDB from "@/lib/mongodb";
@@ -14,12 +14,18 @@ interface SubCategoryPageProps {
   }>;
 }
 
-async function SubCategoryContent({ params }: SubCategoryPageProps) {
-  await connection();
+async function getSubCategoryProducts(
+  categoryName: string,
+  subCategoryName: string,
+): Promise<ProductType[]> {
+  "use cache";
 
-  const { category, subCategory } = await params;
-  const categoryName = decodeURIComponent(category);
-  const subCategoryName = decodeURIComponent(subCategory);
+  cacheLife({
+    stale: 60,
+    revalidate: 60,
+    expire: 3600,
+  });
+  cacheTag("products");
 
   await connectDB();
 
@@ -31,16 +37,27 @@ async function SubCategoryContent({ params }: SubCategoryPageProps) {
     .sort({ createdAt: -1 })
     .lean();
 
-  if (products.length === 0) {
-    notFound();
-  }
-
-  const formattedProducts: ProductType[] = products.map((product) => ({
+  return products.map((product) => ({
     ...product,
     _id: product._id.toString(),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
   })) as ProductType[];
+}
+
+async function SubCategoryContent({ params }: SubCategoryPageProps) {
+  const { category, subCategory } = await params;
+  const categoryName = decodeURIComponent(category);
+  const subCategoryName = decodeURIComponent(subCategory);
+
+  const formattedProducts = await getSubCategoryProducts(
+    categoryName,
+    subCategoryName,
+  );
+
+  if (formattedProducts.length === 0) {
+    notFound();
+  }
 
   return (
     <main className="min-h-screen bg-gray-950 px-4 py-10 sm:px-6 lg:px-10">

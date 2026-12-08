@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 
 import connectDB from "@/lib/mongodb";
@@ -13,11 +13,17 @@ interface CategoryPageProps {
   }>;
 }
 
-async function CategoryContent({ params }: CategoryPageProps) {
-  await connection();
+async function getCategoryProducts(
+  categoryName: string,
+): Promise<ProductType[]> {
+  "use cache";
 
-  const { category } = await params;
-  const categoryName = decodeURIComponent(category);
+  cacheLife({
+    stale: 60,
+    revalidate: 60,
+    expire: 3600,
+  });
+  cacheTag("products");
 
   await connectDB();
 
@@ -28,16 +34,23 @@ async function CategoryContent({ params }: CategoryPageProps) {
     .sort({ createdAt: -1 })
     .lean();
 
-  if (products.length === 0) {
-    notFound();
-  }
-
-  const formattedProducts: ProductType[] = products.map((product) => ({
+  return products.map((product) => ({
     ...product,
     _id: product._id.toString(),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
   })) as ProductType[];
+}
+
+async function CategoryContent({ params }: CategoryPageProps) {
+  const { category } = await params;
+  const categoryName = decodeURIComponent(category);
+
+  const formattedProducts = await getCategoryProducts(categoryName);
+
+  if (formattedProducts.length === 0) {
+    notFound();
+  }
 
   return (
     <main className="min-h-screen bg-gray-950 px-4 py-10 sm:px-6 lg:px-10">
