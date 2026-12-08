@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import mongoose from "mongoose";
 import { notFound, redirect } from "next/navigation";
 
@@ -9,9 +10,7 @@ type OrderDetailsPageProps = {
   params: Promise<{ id: string }>;
 };
 
-export default async function OrderDetailsPage({
-  params,
-}: OrderDetailsPageProps) {
+async function OrderDetailsContent({ params }: OrderDetailsPageProps) {
   const { id } = await params;
 
   const user = await getCurrentUser();
@@ -31,4 +30,18 @@ export default async function OrderDetailsPage({
   }
 
   return <OrderDetailsClient />;
+}
+
+export default function OrderDetailsPage({ params }: OrderDetailsPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-75 flex items-center justify-center">
+          <p className="text-slate-500">Loading order...</p>
+        </div>
+      }
+    >
+      <OrderDetailsContent params={params} />
+    </Suspense>
+  );
 }
