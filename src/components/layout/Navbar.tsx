@@ -43,7 +43,7 @@ function EloraWordmark() {
           d="M172.5 12.5c16.5 0 28.5 11 28.5 26.5s-12 26.5-28.5 26.5c-16.5 0-28.5-11-28.5-26.5S156 12.5 172.5 12.5Zm0 4.5c-11.5 0-16.5 9-16.5 22s5 22 16.5 22 16.5-9 16.5-22-5-22-16.5-22Z"
           fill="currentColor"
         />
-        {/* R (thickened sweeping leg for crisp legibility) */}
+        {/* R */}
         <path
           d="M228 14.5v49h-11.5V14.5H238c9.5 0 16 4.5 16 12.5 0 6.5-4 10.5-10.5 12.5 5.2 1.4 8.2 4.6 11.2 11.2 2.4 5.2 5.4 9.6 9.8 12.3l-1.2 2.2c-5.4-1.4-9.2-5.4-13-12.6-3.2-6-5.8-8.8-12.6-9.1H228Zm0 23.5h9c4.5 0 7.5-2.5 7.5-7s-3-7-7.5-7h-9v14Z"
           fill="currentColor"
@@ -421,6 +421,16 @@ export default function Navbar() {
           })}
         </nav>
 
+        {/* Admin shortcut to storefront */}
+        {isAdmin && (
+          <Link
+            href="/products"
+            className="hidden shrink-0 items-center rounded-sm border border-[#C5A880]/55 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] sm:inline-flex"
+          >
+            Go to User Side
+          </Link>
+        )}
+
         {/* Right: Expandable Search + Actions + Auth */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {!isAdmin && (
@@ -740,6 +750,16 @@ export default function Navbar() {
               );
             })}
           </nav>
+
+          {isAdmin && (
+            <Link
+              href="/products"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block rounded-sm border border-[#C5A880]/45 px-4 py-3 text-center text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-colors hover:bg-[#C5A880] hover:text-[#0A1124]"
+            >
+              Go to User Side
+            </Link>
+          )}
 
           {user && (
             <div className="flex items-center gap-2.5 pt-1 sm:hidden">
