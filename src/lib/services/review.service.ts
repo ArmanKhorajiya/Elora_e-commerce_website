@@ -5,6 +5,33 @@ import Order from "@/models/Order";
 import Product from "@/models/Product";
 import Review from "@/models/Review";
 
+async function recalculateProductRating(
+  productId: mongoose.Types.ObjectId,
+  session: mongoose.ClientSession,
+) {
+  const ratingStats = await Review.aggregate([
+    { $match: { product: productId } },
+    {
+      $group: {
+        _id: null,
+        averageRating: { $avg: "$rating" },
+        totalReviews: { $sum: 1 },
+      },
+    },
+  ]).session(session);
+
+  await Product.updateOne(
+    { _id: productId },
+    {
+      $set: {
+        rating: Math.round((ratingStats[0]?.averageRating ?? 0) * 10) / 10,
+        numReviews: ratingStats[0]?.totalReviews ?? 0,
+      },
+    },
+    { session },
+  );
+}
+
 export async function getProductReviews(productId: string) {
   await connectDB();
 
@@ -89,7 +116,6 @@ export async function createOrderReview(input: CreateOrderReviewInput) {
         throw new Error("PRODUCT_NOT_IN_ORDER");
       }
 
-      // A user cannot review the same product through another order.
       const existingReview = await Review.findOne({
         user: userId,
         product: productId,
@@ -113,32 +139,93 @@ export async function createOrderReview(input: CreateOrderReviewInput) {
         { session },
       );
 
-      const ratingStats = await Review.aggregate([
-        { $match: { product: productId } },
-        {
-          $group: {
-            _id: null,
-            averageRating: { $avg: "$rating" },
-            totalReviews: { $sum: 1 },
-          },
-        },
-      ]).session(session);
-
-      await Product.updateOne(
-        { _id: productId },
-        {
-          $set: {
-            rating: Math.round((ratingStats[0]?.averageRating ?? 0) * 10) / 10,
-            numReviews: ratingStats[0]?.totalReviews ?? 0,
-          },
-        },
-        { session },
-      );
+      await recalculateProductRating(productId, session);
 
       createdReview = review;
     });
 
     return createdReview;
+  } finally {
+    await session.endSession();
+  }
+}
+
+type UpdateUserReviewInput = {
+  reviewId: string;
+  userId: string;
+  rating: number;
+  comment: string;
+};
+
+export async function updateUserReview(input: UpdateUserReviewInput) {
+  await connectDB();
+
+  const session = await mongoose.startSession();
+  let updatedReview: unknown = null;
+
+  try {
+    await session.withTransaction(async () => {
+      const userId = new mongoose.Types.ObjectId(input.userId);
+
+      const review = await Review.findOneAndUpdate(
+        {
+          _id: input.reviewId,
+          user: userId,
+        },
+        {
+          $set: {
+            rating: input.rating,
+            comment: input.comment,
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        },
+      );
+
+      if (!review) {
+        throw new Error("REVIEW_NOT_FOUND");
+      }
+
+      await recalculateProductRating(review.product, session);
+
+      updatedReview = review;
+    });
+
+    return updatedReview;
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function deleteUserReview(reviewId: string, userId: string) {
+  await connectDB();
+
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const review = await Review.findOne({
+        _id: reviewId,
+        user: new mongoose.Types.ObjectId(userId),
+      }).session(session);
+
+      if (!review) {
+        throw new Error("REVIEW_NOT_FOUND");
+      }
+
+      await Review.deleteOne(
+        {
+          _id: review._id,
+          user: new mongoose.Types.ObjectId(userId),
+        },
+        { session },
+      );
+
+      await recalculateProductRating(review.product, session);
+    });
   } finally {
     await session.endSession();
   }
@@ -168,31 +255,9 @@ export async function deleteReviewAndUpdateProduct(reviewId: string) {
         throw new Error("REVIEW_NOT_FOUND");
       }
 
-      const productId = review.product;
-
       await Review.deleteOne({ _id: review._id }, { session });
 
-      const ratingStats = await Review.aggregate([
-        { $match: { product: productId } },
-        {
-          $group: {
-            _id: null,
-            averageRating: { $avg: "$rating" },
-            totalReviews: { $sum: 1 },
-          },
-        },
-      ]).session(session);
-
-      await Product.updateOne(
-        { _id: productId },
-        {
-          $set: {
-            rating: Math.round((ratingStats[0]?.averageRating ?? 0) * 10) / 10,
-            numReviews: ratingStats[0]?.totalReviews ?? 0,
-          },
-        },
-        { session },
-      );
+      await recalculateProductRating(review.product, session);
     });
   } finally {
     await session.endSession();
