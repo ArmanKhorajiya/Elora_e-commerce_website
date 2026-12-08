@@ -38,6 +38,8 @@ interface Pagination {
   totalPages: number;
 }
 
+type StatusFilter = "all" | OrderStatus;
+
 const statusLabels: Record<OrderStatus, string> = {
   pending: "Pending",
   confirmed: "Confirmed",
@@ -49,6 +51,19 @@ const statusLabels: Record<OrderStatus, string> = {
   returned: "Returned",
   return_rejected: "Return Rejected",
 };
+
+// These are the filters specified in the official assignment.
+const statusFilters: { value: StatusFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "rejected", label: "Rejected" },
+  { value: "return_requested", label: "Return Requested" },
+  { value: "returned", label: "Returned" },
+];
 
 function getStatusStyle(status: OrderStatus) {
   switch (status) {
@@ -83,7 +98,9 @@ export default function AdminOrdersPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   const [page, setPage] = useState(1);
+
   const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: 10,
@@ -103,6 +120,10 @@ export default function AdminOrdersPage() {
 
       if (search.trim()) {
         params.set("search", search.trim());
+      }
+
+      if (statusFilter !== "all") {
+        params.set("status", statusFilter);
       }
 
       const response = await fetch(`/api/admin/orders?${params.toString()}`, {
@@ -131,7 +152,7 @@ export default function AdminOrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, statusFilter]);
 
   useEffect(() => {
     fetchOrders();
@@ -223,6 +244,40 @@ export default function AdminOrdersPage() {
           </button>
         </div>
 
+        {/* Order status filters */}
+        <div className="mb-6 rounded-xl border border-gray-800 bg-gray-900 p-4">
+          <p className="mb-3 text-sm font-medium text-gray-300">
+            Filter Orders by Status
+          </p>
+
+          <div className="flex flex-wrap gap-2">
+            {statusFilters.map((filter) => {
+              const isActive = statusFilter === filter.value;
+
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(filter.value);
+                    setPage(1);
+                    setMessage("");
+                  }}
+                  aria-pressed={isActive}
+                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                    isActive
+                      ? "border-white bg-white text-black"
+                      : "border-gray-700 bg-gray-950 text-gray-300 hover:border-gray-500 hover:bg-gray-800"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Search */}
         <div className="mb-6 rounded-xl border border-gray-800 bg-gray-900 p-4">
           <label
             htmlFor="order-search"
@@ -268,8 +323,10 @@ export default function AdminOrdersPage() {
         ) : orders.length === 0 ? (
           <div className="rounded-xl border border-gray-800 bg-gray-900 p-8 text-center text-gray-400">
             {search.trim()
-              ? "No orders match your search."
-              : "No orders found."}
+              ? "No orders match your search and selected status."
+              : statusFilter !== "all"
+                ? `No ${statusLabels[statusFilter]} orders found.`
+                : "No orders found."}
           </div>
         ) : (
           <div className="space-y-6">
