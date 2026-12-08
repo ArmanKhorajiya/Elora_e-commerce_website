@@ -103,6 +103,9 @@ function getStatusStyle(status: OrderStatus) {
 }
 
 export default function AdminOrdersPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
     const status = searchParams.get("status");
 
@@ -127,8 +130,6 @@ export default function AdminOrdersPage() {
       ? (status as StatusFilter)
       : "pending";
   });
-  const searchParams = useSearchParams();
-  const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -137,6 +138,7 @@ export default function AdminOrdersPage() {
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   const [pagination, setPagination] = useState<Pagination>({
     page: 1,
@@ -152,7 +154,7 @@ export default function AdminOrdersPage() {
 
       const params = new URLSearchParams({
         page: String(page),
-        limit: "10",
+        limit: String(limit),
       });
 
       if (search.trim()) {
@@ -178,18 +180,24 @@ export default function AdminOrdersPage() {
       setPagination(
         data.pagination || {
           page,
-          limit: 10,
+          limit,
           totalOrders: 0,
           totalPages: 0,
         },
       );
+      if (
+        data.pagination?.totalPages > 0 &&
+        page > data.pagination.totalPages
+      ) {
+        setPage(data.pagination.totalPages);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setOrders([]);
     } finally {
       setLoading(false);
     }
-  }, [page, search, statusFilter]);
+  }, [page, search, statusFilter, limit]);
 
   useEffect(() => {
     fetchOrders();
@@ -300,6 +308,9 @@ export default function AdminOrdersPage() {
             <p className="mt-2 text-gray-400">
               View and manage customer orders.
             </p>
+            <p className="mt-2 text-sm text-gray-400">
+              Total Orders: {pagination.totalOrders}
+            </p>
           </div>
 
           <button
@@ -362,6 +373,23 @@ export default function AdminOrdersPage() {
             placeholder="Search by order number, customer, email, phone, city..."
             className="w-full rounded-lg border border-gray-700 bg-gray-950 px-4 py-3 text-sm text-white outline-none placeholder:text-gray-500 focus:border-white"
           />
+
+          <div className="mt-3 flex justify-end">
+            <select
+              value={limit}
+              onChange={(event) => {
+                setLimit(Number(event.target.value));
+                setPage(1);
+              }}
+              aria-label="Orders per page"
+              className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white outline-none focus:border-white"
+            >
+              <option value={5}>5 per page</option>
+              <option value={10}>10 per page</option>
+              <option value={20}>20 per page</option>
+              <option value={50}>50 per page</option>
+            </select>
+          </div>
 
           <p className="mt-2 text-xs text-gray-500">
             Search by order number, customer name, email, phone, city, postal
@@ -562,19 +590,34 @@ export default function AdminOrdersPage() {
               {pagination.totalOrders} orders)
             </p>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1}
-                className="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Previous
               </button>
 
-              <span className="text-sm text-gray-300">
-                {pagination.page} / {pagination.totalPages}
-              </span>
+              {Array.from(
+                { length: pagination.totalPages },
+                (_, index) => index + 1,
+              ).map((pageNumber) => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  onClick={() => setPage(pageNumber)}
+                  aria-current={page === pageNumber ? "page" : undefined}
+                  className={`rounded-lg border px-3 py-2 text-sm ${
+                    page === pageNumber
+                      ? "border-white bg-white text-black"
+                      : "border-gray-700 text-gray-300 hover:bg-gray-800"
+                  }`}
+                >
+                  {pageNumber}
+                </button>
+              ))}
 
               <button
                 type="button"
@@ -584,18 +627,12 @@ export default function AdminOrdersPage() {
                   )
                 }
                 disabled={page >= pagination.totalPages}
-                className="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
               </button>
             </div>
           </div>
-        )}
-
-        {!loading && pagination.totalOrders > 0 && (
-          <p className="mt-4 text-center text-xs text-gray-500">
-            Total orders: {pagination.totalOrders}
-          </p>
         )}
       </div>
     </main>

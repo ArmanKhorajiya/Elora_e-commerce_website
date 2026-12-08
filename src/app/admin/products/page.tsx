@@ -60,6 +60,7 @@ export default function AdminProductsPage({
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
 
@@ -88,7 +89,7 @@ export default function AdminProductsPage({
 
       const params = new URLSearchParams({
         page: String(page),
-        limit: "50",
+        limit: String(limit),
       });
 
       if (search) {
@@ -113,7 +114,7 @@ export default function AdminProductsPage({
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, limit]);
 
   useEffect(() => {
     fetchProducts();
@@ -402,6 +403,20 @@ export default function AdminProductsPage({
               >
                 Search
               </button>
+              <select
+                value={limit}
+                onChange={(event) => {
+                  setLimit(Number(event.target.value));
+                  setPage(1);
+                }}
+                aria-label="Products per page"
+                className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
             </form>
           </div>
         </section>
@@ -548,19 +563,37 @@ export default function AdminProductsPage({
                 Page {page} of {totalPages}
               </p>
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   disabled={page <= 1}
                   onClick={() => setPage((current) => current - 1)}
-                  className="rounded-lg border border-gray-700 px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-gray-700 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Previous
                 </button>
 
+                {Array.from(
+                  { length: totalPages },
+                  (_, index) => index + 1,
+                ).map((pageNumber) => (
+                  <button
+                    key={pageNumber}
+                    onClick={() => setPage(pageNumber)}
+                    aria-current={page === pageNumber ? "page" : undefined}
+                    className={`rounded-lg border px-3 py-2 text-sm ${
+                      page === pageNumber
+                        ? "border-indigo-500 bg-indigo-600 text-white"
+                        : "border-gray-700 hover:bg-gray-800"
+                    }`}
+                  >
+                    {pageNumber}
+                  </button>
+                ))}
+
                 <button
                   disabled={page >= totalPages}
                   onClick={() => setPage((current) => current + 1)}
-                  className="rounded-lg border border-gray-700 px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-gray-700 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
                 </button>
