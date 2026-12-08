@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
 
 import type { OrderStatus } from "@/models/Order";
 import {
   ORDER_STATUS_TRANSITIONS,
   STATUSES_REQUIRING_REASON,
 } from "@/lib/order-status";
+import { updateAdminOrderStatusAction } from "@/actions/order.actions";
 
 interface OrderItem {
   name: string;
@@ -52,7 +54,6 @@ const statusLabels: Record<OrderStatus, string> = {
   return_rejected: "Return Rejected",
 };
 
-// These are the filters specified in the official assignment.
 const statusFilters: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "pending", label: "Pending" },
@@ -63,6 +64,13 @@ const statusFilters: { value: StatusFilter; label: string }[] = [
   { value: "rejected", label: "Rejected" },
   { value: "return_requested", label: "Return Requested" },
   { value: "returned", label: "Returned" },
+];
+
+const confirmationRequired: OrderStatus[] = [
+  "rejected",
+  "cancelled",
+  "returned",
+  "return_rejected",
 ];
 
 function getStatusStyle(status: OrderStatus) {
@@ -91,6 +99,8 @@ function getStatusStyle(status: OrderStatus) {
 }
 
 export default function AdminOrdersPage() {
+  const router = useRouter();
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -159,11 +169,21 @@ export default function AdminOrdersPage() {
   }, [fetchOrders]);
 
   async function updateStatus(orderId: string, newStatus: OrderStatus) {
+    const label = statusLabels[newStatus];
+
+    if (confirmationRequired.includes(newStatus)) {
+      const confirmed = window.confirm(
+        `Are you sure you want to change this order to ${label}?`,
+      );
+
+      if (!confirmed) return;
+    }
+
     let reason = "";
 
     if (STATUSES_REQUIRING_REASON.includes(newStatus)) {
       const enteredReason = window.prompt(
-        `Enter the reason for ${statusLabels[newStatus]} (3–500 characters):`,
+        `Enter the reason for ${label} (3–500 characters):`,
       );
 
       if (enteredReason === null) return;
@@ -181,26 +201,20 @@ export default function AdminOrdersPage() {
       setError("");
       setMessage("");
 
-      const response = await fetch(`/api/admin/orders/${orderId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          status: newStatus,
-          ...(reason ? { reason } : {}),
-        }),
+      const result = await updateAdminOrderStatusAction({
+        orderId,
+        status: newStatus,
+        reason,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Status update failed");
+      if (!result.success) {
+        throw new Error(result.message);
       }
 
-      setMessage("Order status updated successfully.");
+      setMessage(result.message);
 
       await fetchOrders();
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -210,10 +224,16 @@ export default function AdminOrdersPage() {
 
   function getCustomer(order: Order) {
     if (typeof order.user === "string") {
-      return order.user;
+      return {
+        name: order.user,
+        email: "",
+      };
     }
 
-    return order.user?.name || order.user?.email || "Customer";
+    return {
+      name: order.user?.name || order.user?.email || "Customer",
+      email: order.user?.email || "",
+    };
   }
 
   function formatDate(date: string) {
@@ -222,6 +242,26 @@ export default function AdminOrdersPage() {
       month: "short",
       year: "numeric",
     });
+  }
+
+  function openOrderDetails(orderId: string) {
+    router.push(`/admin/orders/${orderId}`);
+  }
+
+  function handleRowKeyDown(
+    event: KeyboardEvent<HTMLTableRowElement>,
+    orderId: string,
+  ) {
+    const target = event.target as HTMLElement;
+
+    if (target.closest("button, a, select, input")) {
+      return;
+    }
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openOrderDetails(orderId);
+    }
   }
 
   return (
@@ -244,7 +284,6 @@ export default function AdminOrdersPage() {
           </button>
         </div>
 
-        {/* Order status filters */}
         <div className="mb-6 rounded-xl border border-gray-800 bg-gray-900 p-4">
           <p className="mb-3 text-sm font-medium text-gray-300">
             Filter Orders by Status
@@ -277,7 +316,6 @@ export default function AdminOrdersPage() {
           </div>
         </div>
 
-        {/* Search */}
         <div className="mb-6 rounded-xl border border-gray-800 bg-gray-900 p-4">
           <label
             htmlFor="order-search"
@@ -329,138 +367,158 @@ export default function AdminOrdersPage() {
                 : "No orders found."}
           </div>
         ) : (
-          <div className="space-y-6">
-            {orders.map((order) => {
-              const nextStatuses = ORDER_STATUS_TRANSITIONS[order.status];
-              const isUpdating = updatingId === order._id;
+          <div className="overflow-hidden rounded-xl border border-gray-800 bg-gray-900">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-262.5 text-left text-sm">
+                <thead className="border-b border-gray-800 bg-gray-950 text-xs uppercase tracking-wide text-gray-400">
+                  <tr>
+                    <th className="px-5 py-4 font-semibold">Order Number</th>
+                    <th className="px-5 py-4 font-semibold">Customer</th>
+                    <th className="px-5 py-4 font-semibold">Date</th>
+                    <th className="px-5 py-4 font-semibold">Items</th>
+                    <th className="px-5 py-4 font-semibold">Total</th>
+                    <th className="px-5 py-4 font-semibold">Status</th>
+                    <th className="px-5 py-4 font-semibold">Update Status</th>
+                    <th className="px-5 py-4 text-right font-semibold">
+                      Details
+                    </th>
+                  </tr>
+                </thead>
 
-              return (
-                <section
-                  key={order._id}
-                  className="rounded-xl border border-gray-800 bg-gray-900 p-5 sm:p-6"
-                >
-                  <div className="flex flex-col justify-between gap-4 border-b border-gray-800 pb-5 sm:flex-row sm:items-start">
-                    <div>
-                      <p className="text-sm text-gray-400">Order Number</p>
-                      <p className="mt-1 font-mono text-sm">
-                        {order.orderNumber || order._id}
-                      </p>
+                <tbody className="divide-y divide-gray-800">
+                  {orders.map((order) => {
+                    const nextStatuses = ORDER_STATUS_TRANSITIONS[order.status];
+                    const isUpdating = updatingId === order._id;
+                    const customer = getCustomer(order);
 
-                      <p className="mt-3 text-sm text-gray-400">Order ID</p>
-                      <p className="mt-1 break-all font-mono text-xs text-gray-500">
-                        {order._id}
-                      </p>
+                    const itemCount = order.items.reduce(
+                      (total, item) => total + item.quantity,
+                      0,
+                    );
 
-                      <p className="mt-3 text-sm text-gray-400">Customer</p>
-                      <p className="mt-1 font-medium">{getCustomer(order)}</p>
+                    return (
+                      <tr
+                        key={order._id}
+                        role="link"
+                        tabIndex={0}
+                        aria-label={`View details for order ${order.orderNumber || order._id}`}
+                        onClick={(event) => {
+                          const target = event.target as HTMLElement;
 
-                      {typeof order.user !== "string" && order.user?.email && (
-                        <p className="mt-1 text-sm text-gray-400">
-                          {order.user.email}
-                        </p>
-                      )}
+                          if (
+                            target.closest("button, a, select, input, label")
+                          ) {
+                            return;
+                          }
 
-                      <p className="mt-2 text-sm text-gray-400">
-                        {formatDate(order.createdAt)}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col gap-2 sm:items-end">
-                      <span className="text-sm text-gray-400">
-                        Current status:
-                      </span>
-
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
-                          order.status,
-                        )}`}
-                      >
-                        {statusLabels[order.status]}
-                      </span>
-
-                      <label
-                        htmlFor={`status-${order._id}`}
-                        className="mt-2 text-sm text-gray-400"
-                      >
-                        Update status
-                      </label>
-
-                      <select
-                        id={`status-${order._id}`}
-                        value={order.status}
-                        disabled={isUpdating || nextStatuses.length === 0}
-                        onChange={(event) =>
-                          updateStatus(
-                            order._id,
-                            event.target.value as OrderStatus,
-                          )
+                          openOrderDetails(order._id);
+                        }}
+                        onKeyDown={(event) =>
+                          handleRowKeyDown(event, order._id)
                         }
-                        className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white outline-none focus:border-white disabled:cursor-not-allowed disabled:opacity-50"
+                        className="cursor-pointer transition hover:bg-gray-800/70 focus:bg-gray-800/70 focus:outline-none"
                       >
-                        <option value={order.status}>
-                          {statusLabels[order.status]}
-                        </option>
+                        <td className="px-5 py-5">
+                          <p className="font-mono font-medium text-white">
+                            {order.orderNumber || order._id}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            ID: {order._id.slice(-8)}
+                          </p>
+                        </td>
 
-                        {nextStatuses
-                          .filter((status) => status !== "return_requested")
-                          .map((status) => (
-                            <option key={status} value={status}>
-                              {statusLabels[status]}
-                              {STATUSES_REQUIRING_REASON.includes(status)
-                                ? " (Reason required)"
-                                : ""}
-                            </option>
-                          ))}
-                      </select>
-
-                      {isUpdating && (
-                        <p className="text-xs text-gray-400">Updating...</p>
-                      )}
-
-                      {nextStatuses.filter(
-                        (status) => status !== "return_requested",
-                      ).length === 0 && (
-                        <p className="text-xs text-gray-500">
-                          No further status changes available.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 py-5">
-                    {order.items.map((item, index) => (
-                      <div
-                        key={`${order._id}-${index}`}
-                        className="flex justify-between gap-4 text-sm"
-                      >
-                        <div>
-                          <p className="font-medium">{item.name}</p>
-
-                          {item.variant && (
-                            <p className="mt-1 text-xs text-indigo-300">
-                              Variant: {item.variant}
+                        <td className="px-5 py-5">
+                          <p className="font-medium text-white">
+                            {customer.name}
+                          </p>
+                          {customer.email && (
+                            <p className="mt-1 text-xs text-gray-400">
+                              {customer.email}
                             </p>
                           )}
+                        </td>
 
-                          <p className="mt-1 text-gray-400">
-                            ₹{item.price.toFixed(2)} × {item.quantity}
-                          </p>
-                        </div>
+                        <td className="whitespace-nowrap px-5 py-5 text-gray-300">
+                          {formatDate(order.createdAt)}
+                        </td>
 
-                        <p className="shrink-0">
-                          ₹{(item.price * item.quantity).toFixed(2)}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                        <td className="px-5 py-5 text-gray-300">{itemCount}</td>
 
-                  <div className="flex justify-between border-t border-gray-800 pt-4 text-lg font-semibold">
-                    <span>Order Total</span>
-                    <span>₹{order.totalAmount.toFixed(2)}</span>
-                  </div>
-                </section>
-              );
-            })}
+                        <td className="whitespace-nowrap px-5 py-5 font-semibold text-white">
+                          ₹{order.totalAmount.toFixed(2)}
+                        </td>
+
+                        <td className="px-5 py-5">
+                          <span
+                            className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
+                              order.status,
+                            )}`}
+                          >
+                            {statusLabels[order.status]}
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-5">
+                          <select
+                            aria-label={`Update status for order ${order.orderNumber || order._id}`}
+                            value={order.status}
+                            disabled={isUpdating || nextStatuses.length === 0}
+                            onClick={(event) => event.stopPropagation()}
+                            onKeyDown={(event) => event.stopPropagation()}
+                            onChange={(event) =>
+                              updateStatus(
+                                order._id,
+                                event.target.value as OrderStatus,
+                              )
+                            }
+                            className="w-44 rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-white outline-none focus:border-white disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <option value={order.status}>
+                              {statusLabels[order.status]}
+                            </option>
+
+                            {nextStatuses
+                              .filter((status) => status !== "return_requested")
+                              .map((status) => (
+                                <option key={status} value={status}>
+                                  {statusLabels[status]}
+                                  {STATUSES_REQUIRING_REASON.includes(status)
+                                    ? " (Reason required)"
+                                    : ""}
+                                </option>
+                              ))}
+                          </select>
+
+                          {isUpdating && (
+                            <p className="mt-1 text-xs text-gray-400">
+                              Updating...
+                            </p>
+                          )}
+                        </td>
+
+                        <td className="px-5 py-5 text-right">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openOrderDetails(order._id);
+                            }}
+                            className="whitespace-nowrap rounded-lg border border-gray-600 px-3 py-2 text-xs font-semibold text-white transition hover:border-white hover:bg-white hover:text-black"
+                          >
+                            View Details
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="border-t border-gray-800 px-5 py-3 text-xs text-gray-500">
+              Click anywhere on an order row or select View Details to open the
+              complete order information.
+            </div>
           </div>
         )}
 

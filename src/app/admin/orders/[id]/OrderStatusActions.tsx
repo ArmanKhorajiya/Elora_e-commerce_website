@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+
 import type { OrderStatus } from "@/models/Order";
 import {
   ORDER_STATUS_TRANSITIONS,
   STATUSES_REQUIRING_REASON,
 } from "@/lib/order-status";
+import { updateAdminOrderStatusAction } from "@/actions/order.actions";
 
 type Props = {
   orderId: string;
@@ -32,6 +34,7 @@ const confirmationRequired: OrderStatus[] = [
 
 export default function OrderStatusActions({ orderId, currentStatus }: Props) {
   const router = useRouter();
+
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -73,24 +76,17 @@ export default function OrderStatusActions({ orderId, currentStatus }: Props) {
       setError("");
       setMessage("");
 
-      const response = await fetch(`/api/admin/orders/${orderId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          status: newStatus,
-          ...(reason ? { reason } : {}),
-        }),
+      const result = await updateAdminOrderStatusAction({
+        orderId,
+        status: newStatus,
+        reason,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to update order status.");
+      if (!result.success) {
+        throw new Error(result.message);
       }
 
-      setMessage("Order status updated successfully.");
+      setMessage(result.message);
       router.refresh();
     } catch (err) {
       setError(

@@ -1,16 +1,7 @@
 import { connection, NextRequest, NextResponse } from "next/server";
 
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
-import { getAdminAnalytics } from "@/lib/services/stats.service";
-import type { AnalyticsPeriod } from "@/lib/date-ranges";
-
-const validPeriods: AnalyticsPeriod[] = [
-  "daily",
-  "weekly",
-  "monthly",
-  "quarterly",
-  "yearly",
-];
+import { getAdminDashboardStats } from "@/lib/services/stats.service";
 
 export async function GET(request: NextRequest) {
   await connection();
@@ -29,13 +20,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const periodParam = request.nextUrl.searchParams.get("period") || "monthly";
-
-    if (!validPeriods.includes(periodParam as AnalyticsPeriod)) {
-      return NextResponse.json({ message: "Invalid period" }, { status: 400 });
-    }
-
-    const stats = await getAdminAnalytics(periodParam as AnalyticsPeriod);
+    const stats = await getAdminDashboardStats();
 
     return NextResponse.json(stats, {
       headers: {
@@ -43,10 +28,10 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Admin stats error:", error);
+    console.error("Admin dashboard stats error:", error);
 
     return NextResponse.json(
-      { message: "Failed to fetch admin stats" },
+      { message: "Failed to fetch admin dashboard statistics" },
       { status: 500 },
     );
   }

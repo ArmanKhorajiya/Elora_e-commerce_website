@@ -1,9 +1,15 @@
 "use server";
 
+import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
 
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { createOrderFromCart } from "@/lib/services/order.service";
+import {
+  createOrderFromCart,
+  updateAdminOrderStatus,
+} from "@/lib/services/order.service";
+import { ORDER_STATUSES, STATUSES_REQUIRING_REASON } from "@/lib/order-status";
+import type { OrderStatus } from "@/models/Order";
 import { createCheckoutOrderSchema } from "@/lib/validations/order";
 
 export type CreateOrderActionResult = {
@@ -11,6 +17,17 @@ export type CreateOrderActionResult = {
   message: string;
   orderId?: string;
   fieldErrors?: Record<string, string[] | undefined>;
+};
+
+export type UpdateAdminOrderStatusResult = {
+  success: boolean;
+  message: string;
+};
+
+export type UpdateAdminOrderStatusInput = {
+  orderId: string;
+  status: OrderStatus;
+  reason?: string;
 };
 
 function getCheckoutErrorMessage(error: unknown): string {
@@ -54,6 +71,27 @@ function getCheckoutErrorMessage(error: unknown): string {
   }
 
   return "Failed to place your order. Please try again.";
+}
+
+function getAdminOrderErrorMessage(error: unknown): string {
+  const message =
+    error instanceof Error ? error.message : "Failed to update order status.";
+
+  if (message === "ORDER_NOT_FOUND") {
+    return "Order not found.";
+  }
+
+  if (message === "ORDER_STATUS_CONFLICT") {
+    return "This order was updated by another request. Refresh and try again.";
+  }
+
+  if (message.startsWith("INVALID_TRANSITION:")) {
+    const [, currentStatus, nextStatus] = message.split(":");
+
+    return `Cannot change order status from ${currentStatus} to ${nextStatus}.`;
+  }
+
+  return "Failed to update order status. Please try again.";
 }
 
 export async function createOrderAction(
@@ -100,6 +138,83 @@ export async function createOrderAction(
     return {
       success: false,
       message: getCheckoutErrorMessage(error),
+    };
+  }
+}
+
+export async function updateAdminOrderStatusAction(
+  input: UpdateAdminOrderStatusInput,
+): Promise<UpdateAdminOrderStatusResult> {
+  try {
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return {
+        success: false,
+        message: "Please login to continue.",
+      };
+    }
+
+    if (user.role !== "admin") {
+      return {
+        success: false,
+        message: "Admin access required.",
+      };
+    }
+
+    if (
+      typeof input.orderId !== "string" ||
+      !mongoose.isValidObjectId(input.orderId)
+    ) {
+      return {
+        success: false,
+        message: "Invalid order ID.",
+      };
+    }
+
+    if (
+      typeof input.status !== "string" ||
+      !ORDER_STATUSES.includes(input.status)
+    ) {
+      return {
+        success: false,
+        message: "Invalid order status.",
+      };
+    }
+
+    const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+
+    if (STATUSES_REQUIRING_REASON.includes(input.status)) {
+      if (reason.length < 3 || reason.length > 500) {
+        return {
+          success: false,
+          message: "Please provide a reason between 3 and 500 characters.",
+        };
+      }
+    } else if (reason.length > 500) {
+      return {
+        success: false,
+        message: "Reason cannot exceed 500 characters.",
+      };
+    }
+
+    await updateAdminOrderStatus(input.orderId, user.id, input.status, reason);
+
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${input.orderId}`);
+    revalidatePath("/admin");
+    revalidatePath("/admin/analytics");
+
+    return {
+      success: true,
+      message: "Order status updated successfully.",
+    };
+  } catch (error: unknown) {
+    console.error("Admin order status action error:", error);
+
+    return {
+      success: false,
+      message: getAdminOrderErrorMessage(error),
     };
   }
 }

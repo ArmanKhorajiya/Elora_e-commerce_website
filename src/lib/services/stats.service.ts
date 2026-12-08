@@ -1,5 +1,7 @@
 import connectDB from "@/lib/mongodb";
 import Order from "@/models/Order";
+import Product from "@/models/Product";
+import User from "@/models/User";
 import RevenueEntry from "@/models/RevenueEntry";
 
 import {
@@ -27,14 +29,8 @@ export async function getAdminAnalytics(period: AnalyticsPeriod) {
               },
             },
           },
-          {
-            $group: {
-              _id: null,
-              total: { $sum: "$amount" },
-            },
-          },
+          { $group: { _id: null, total: { $sum: "$amount" } } },
         ],
-
         yesterday: [
           {
             $match: {
@@ -44,14 +40,8 @@ export async function getAdminAnalytics(period: AnalyticsPeriod) {
               },
             },
           },
-          {
-            $group: {
-              _id: null,
-              total: { $sum: "$amount" },
-            },
-          },
+          { $group: { _id: null, total: { $sum: "$amount" } } },
         ],
-
         thisWeek: [
           {
             $match: {
@@ -61,14 +51,8 @@ export async function getAdminAnalytics(period: AnalyticsPeriod) {
               },
             },
           },
-          {
-            $group: {
-              _id: null,
-              total: { $sum: "$amount" },
-            },
-          },
+          { $group: { _id: null, total: { $sum: "$amount" } } },
         ],
-
         lastWeek: [
           {
             $match: {
@@ -78,14 +62,8 @@ export async function getAdminAnalytics(period: AnalyticsPeriod) {
               },
             },
           },
-          {
-            $group: {
-              _id: null,
-              total: { $sum: "$amount" },
-            },
-          },
+          { $group: { _id: null, total: { $sum: "$amount" } } },
         ],
-
         selectedPeriod: [
           {
             $match: {
@@ -95,12 +73,7 @@ export async function getAdminAnalytics(period: AnalyticsPeriod) {
               },
             },
           },
-          {
-            $group: {
-              _id: null,
-              total: { $sum: "$amount" },
-            },
-          },
+          { $group: { _id: null, total: { $sum: "$amount" } } },
         ],
       },
     },
@@ -143,17 +116,112 @@ export async function getAdminAnalytics(period: AnalyticsPeriod) {
     period,
     startDate: selectedRange.start,
     endDate: selectedRange.end,
-
     totalRevenue: getTotal(revenue.selectedPeriod),
-
     totalOrders: orderStats.totalOrders,
     totalItemsSold: orderStats.totalItemsSold,
-
     revenueSummary: {
       today: getTotal(revenue.today),
       yesterday: getTotal(revenue.yesterday),
       thisWeek: getTotal(revenue.thisWeek),
       lastWeek: getTotal(revenue.lastWeek),
     },
+  };
+}
+
+export async function getAdminDashboardStats() {
+  await connectDB();
+
+  const [
+    totalOrders,
+    pendingOrders,
+    inProgressOrders,
+    deliveredOrders,
+    cancelledOrRejectedOrders,
+    waitingReturnRequests,
+    totalProducts,
+    totalCustomers,
+    recentOrders,
+    lowStockProducts,
+  ] = await Promise.all([
+    Order.countDocuments({}),
+
+    Order.countDocuments({ status: "pending" }),
+
+    Order.countDocuments({
+      status: { $in: ["confirmed", "shipped"] },
+    }),
+
+    Order.countDocuments({ status: "delivered" }),
+
+    Order.countDocuments({
+      status: { $in: ["cancelled", "rejected"] },
+    }),
+
+    Order.countDocuments({ status: "return_requested" }),
+
+    Product.countDocuments({}),
+
+    User.countDocuments({ role: "user" }),
+
+    Order.find({})
+      .sort({ createdAt: -1 })
+      .limit(8)
+      .populate("user", "name email")
+      .lean(),
+
+    Product.find({
+      isActive: true,
+      stock: { $lte: 5 },
+    })
+      .select("name stock price images category")
+      .sort({ stock: 1, name: 1 })
+      .limit(8)
+      .lean(),
+  ]);
+
+  return {
+    orderStats: {
+      total: totalOrders,
+      pending: pendingOrders,
+      inProgress: inProgressOrders,
+      delivered: deliveredOrders,
+      cancelledOrRejected: cancelledOrRejectedOrders,
+      waitingReturns: waitingReturnRequests,
+    },
+
+    storeStats: {
+      totalProducts,
+      totalCustomers,
+    },
+
+    recentOrders: recentOrders.map((order) => {
+      const customer = order.user as unknown as {
+        name?: string;
+        email?: string;
+      } | null;
+
+      return {
+        id: order._id.toString(),
+        orderNumber: order.orderNumber,
+        customerName: customer?.name ?? "Unknown customer",
+        customerEmail: customer?.email ?? "",
+        createdAt: order.createdAt.toISOString(),
+        itemsCount: order.items.reduce(
+          (total, item) => total + item.quantity,
+          0,
+        ),
+        total: order.total,
+        status: order.status,
+      };
+    }),
+
+    lowStockProducts: lowStockProducts.map((product) => ({
+      id: product._id.toString(),
+      name: product.name,
+      category: product.category,
+      stock: product.stock,
+      price: product.price,
+      image: product.images[0] ?? "",
+    })),
   };
 }
