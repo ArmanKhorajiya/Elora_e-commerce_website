@@ -12,6 +12,12 @@ const adminSections = [
     action: "View Products",
   },
   {
+    title: "Manage Users",
+    description: "View and search registered user accounts.",
+    href: "/admin/users",
+    action: "View Users",
+  },
+  {
     title: "Manage Orders",
     description: "View customer orders and update their status.",
     href: "/admin/orders",
@@ -218,11 +224,11 @@ export default async function AdminPage() {
             </div>
 
             <Link
-              href="/admin/customers"
+              href="/admin/users"
               className={`${cardClass} group block p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#C5A880]/45`}
             >
               <p className="text-xs font-medium tracking-wide text-[#FBF9F4]/55">
-                Total Customers
+                Total Users
               </p>
 
               <p className="mt-3 text-3xl font-semibold text-[#C5A880]">
@@ -230,7 +236,7 @@ export default async function AdminPage() {
               </p>
 
               <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-[#C5A880] transition-colors group-hover:text-[#FBF9F4]">
-                View customers <span aria-hidden="true">→</span>
+                View Users <span aria-hidden="true">→</span>
               </span>
             </Link>
           </div>

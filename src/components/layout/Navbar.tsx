@@ -350,6 +350,7 @@ export default function Navbar() {
         { label: "DASHBOARD", href: "/admin" },
         { label: "MANAGE PRODUCTS", href: "/admin/products" },
         { label: "MANAGE ORDERS", href: "/admin/orders" },
+        { label: "MANAGE USERS", href: "/admin/users" },
         { label: "ANALYTICS", href: "/admin/analytics" },
       ]
     : [
