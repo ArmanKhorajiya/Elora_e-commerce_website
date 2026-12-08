@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 
-import connectDB from "@/lib/mongodb";
-import Product from "@/models/Product";
-import Review from "@/models/Review";
+import { getProductReviews } from "@/lib/services/review.service";
 
 export async function GET(
   request: NextRequest,
@@ -19,27 +17,7 @@ export async function GET(
   }
 
   try {
-    await connectDB();
-
-    const product = await Product.findOne({
-      _id: id,
-      isActive: true,
-    })
-      .select("_id")
-      .lean();
-
-    if (!product) {
-      return NextResponse.json(
-        { message: "Product not found" },
-        { status: 404 },
-      );
-    }
-
-    const reviews = await Review.find({ product: id })
-      .populate("user", "name")
-      .select("rating comment isVerifiedPurchase createdAt user")
-      .sort({ createdAt: -1 })
-      .lean();
+    const reviews = await getProductReviews(id);
 
     return NextResponse.json(
       { reviews },
@@ -50,6 +28,13 @@ export async function GET(
       },
     );
   } catch (error) {
+    if (error instanceof Error && error.message === "PRODUCT_NOT_FOUND") {
+      return NextResponse.json(
+        { message: "Product not found" },
+        { status: 404 },
+      );
+    }
+
     console.error("Fetch product reviews error:", error);
 
     return NextResponse.json(

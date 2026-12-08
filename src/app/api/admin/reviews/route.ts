@@ -1,9 +1,7 @@
-import { connection } from "next/server";
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 
-import connectDB from "@/lib/mongodb";
-import Review from "@/models/Review";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
+import { getAdminReviews } from "@/lib/services/review.service";
 
 export async function GET(request: NextRequest) {
   await connection();
@@ -22,14 +20,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    await connectDB();
-
-    const reviews = await Review.find()
-      .populate("user", "name email")
-      .populate("product", "name images price")
-      .populate("order", "_id")
-      .sort({ createdAt: -1 })
-      .lean();
+    const reviews = await getAdminReviews();
 
     return NextResponse.json(
       { reviews },

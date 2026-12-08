@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 
-import connectDB from "@/lib/mongodb";
-import Order from "@/models/Order";
-import Product from "@/models/Product";
-import Review from "@/models/Review";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
+import {
+  createOrderReview,
+  getOrderReviews,
+} from "@/lib/services/review.service";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// GET: Fetch the logged-in user's reviews for one order.
 export async function GET(request: NextRequest, context: RouteContext) {
   const auth = await authenticateApiRequest(request);
 
@@ -26,26 +25,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    await connectDB();
-
-    const order = await Order.findOne({
-      _id: id,
-      user: new mongoose.Types.ObjectId(auth.user.id),
-    })
-      .select("_id")
-      .lean();
-
-    if (!order) {
-      return NextResponse.json({ message: "Order not found" }, { status: 404 });
-    }
-
-    const reviews = await Review.find({
-      order: order._id,
-      user: new mongoose.Types.ObjectId(auth.user.id),
-    })
-      .populate("product", "name")
-      .sort({ createdAt: -1 })
-      .lean();
+    const reviews = await getOrderReviews(id, auth.user.id);
 
     return NextResponse.json(
       { reviews },
@@ -56,6 +36,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
       },
     );
   } catch (error) {
+    if (error instanceof Error && error.message === "ORDER_NOT_FOUND") {
+      return NextResponse.json({ message: "Order not found" }, { status: 404 });
+    }
+
     console.error("Fetch order reviews error:", error);
 
     return NextResponse.json(
@@ -65,7 +49,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 }
 
-// POST: Submit a review for a product in a delivered order.
 export async function POST(request: NextRequest, context: RouteContext) {
   const auth = await authenticateApiRequest(request);
 
@@ -129,98 +112,18 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    await connectDB();
-
-    const session = await mongoose.startSession();
-    let createdReview = null;
-
-    try {
-      await session.withTransaction(async () => {
-        const userId = new mongoose.Types.ObjectId(auth.user.id);
-        const productObjectId = new mongoose.Types.ObjectId(productId);
-
-        const order = await Order.findOne({
-          _id: orderId,
-          user: userId,
-        }).session(session);
-
-        if (!order) {
-          throw new Error("Order not found");
-        }
-
-        if (order.status !== "delivered") {
-          throw new Error(
-            "You can review products only after the order is delivered",
-          );
-        }
-
-        const productBelongsToOrder = order.items.some(
-          (item) => item.product.toString() === productId,
-        );
-
-        if (!productBelongsToOrder) {
-          throw new Error("This product does not belong to the selected order");
-        }
-
-        const existingReview = await Review.findOne({
-          user: userId,
-          product: productObjectId,
-          order: order._id,
-        }).session(session);
-
-        if (existingReview) {
-          throw new Error(
-            "You have already reviewed this product for this order",
-          );
-        }
-
-        const [review] = await Review.create(
-          [
-            {
-              user: userId,
-              product: productObjectId,
-              order: order._id,
-              rating,
-              comment,
-              isVerifiedPurchase: true,
-            },
-          ],
-          { session },
-        );
-
-        const ratingStats = await Review.aggregate([
-          { $match: { product: productObjectId } },
-          {
-            $group: {
-              _id: null,
-              averageRating: { $avg: "$rating" },
-              totalReviews: { $sum: 1 },
-            },
-          },
-        ]).session(session);
-
-        await Product.updateOne(
-          { _id: productObjectId },
-          {
-            $set: {
-              rating:
-                Math.round((ratingStats[0]?.averageRating ?? 0) * 10) / 10,
-              numReviews: ratingStats[0]?.totalReviews ?? 0,
-            },
-          },
-          { session },
-        );
-
-        createdReview = review;
-      });
-    } finally {
-      await session.endSession();
-    }
+    const review = await createOrderReview({
+      orderId,
+      userId: auth.user.id,
+      productId,
+      rating,
+      comment,
+    });
 
     return NextResponse.json(
       {
         message: "Review submitted successfully",
-        review: createdReview,
+        review,
       },
       { status: 201 },
     );
@@ -235,16 +138,24 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
-    if (message === "Order not found") {
-      return NextResponse.json({ message }, { status: 404 });
+    if (message === "ORDER_NOT_FOUND") {
+      return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    if (
-      message.includes("only after") ||
-      message.includes("does not belong") ||
-      message.includes("already reviewed")
-    ) {
-      return NextResponse.json({ message }, { status: 400 });
+    const validationMessages: Record<string, string> = {
+      ORDER_NOT_DELIVERED:
+        "You can review products only after the order is delivered",
+      PRODUCT_NOT_IN_ORDER:
+        "This product does not belong to the selected order",
+      REVIEW_ALREADY_EXISTS:
+        "You have already reviewed this product for this order",
+    };
+
+    if (validationMessages[message]) {
+      return NextResponse.json(
+        { message: validationMessages[message] },
+        { status: 400 },
+      );
     }
 
     console.error("Submit review error:", error);

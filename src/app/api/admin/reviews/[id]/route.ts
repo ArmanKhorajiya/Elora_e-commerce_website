@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 
-import connectDB from "@/lib/mongodb";
-import Review from "@/models/Review";
-import Product from "@/models/Product";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
+import { deleteReviewAndUpdateProduct } from "@/lib/services/review.service";
 
 export async function DELETE(
   request: NextRequest,
@@ -30,56 +28,7 @@ export async function DELETE(
   }
 
   try {
-    await connectDB();
-
-    const session = await mongoose.startSession();
-
-    try {
-      await session.withTransaction(async () => {
-        const review = await Review.findById(id).session(session);
-
-        if (!review) {
-          throw new Error("Review not found");
-        }
-
-        const productId = review.product;
-
-        await Review.deleteOne({ _id: review._id }, { session });
-
-        const result = await Review.aggregate([
-          {
-            $match: {
-              product: productId,
-            },
-          },
-          {
-            $group: {
-              _id: null,
-              averageRating: { $avg: "$rating" },
-              totalReviews: { $sum: 1 },
-            },
-          },
-        ]).session(session);
-
-        const averageRating =
-          result.length > 0 ? Math.round(result[0].averageRating * 10) / 10 : 0;
-
-        const totalReviews = result.length > 0 ? result[0].totalReviews : 0;
-
-        await Product.updateOne(
-          { _id: productId },
-          {
-            $set: {
-              rating: averageRating,
-              numReviews: totalReviews,
-            },
-          },
-          { session },
-        );
-      });
-    } finally {
-      await session.endSession();
-    }
+    await deleteReviewAndUpdateProduct(id);
 
     return NextResponse.json({
       message: "Review deleted and product rating updated successfully",
@@ -88,8 +37,11 @@ export async function DELETE(
     const message =
       error instanceof Error ? error.message : "Failed to delete review";
 
-    if (message === "Review not found") {
-      return NextResponse.json({ message }, { status: 404 });
+    if (message === "REVIEW_NOT_FOUND") {
+      return NextResponse.json(
+        { message: "Review not found" },
+        { status: 404 },
+      );
     }
 
     console.error("Admin delete review error:", error);
