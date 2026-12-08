@@ -123,7 +123,7 @@ export default function AdminProductsPage({
   productId,
 }: AdminProductsPageProps) {
   const router = useRouter();
-  const initialRouteHandled = useRef(false);
+  const initialRouteHandled = useRef<string | null>(null);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -194,11 +194,72 @@ export default function AdminProductsPage({
     fetchProducts();
   }, [fetchProducts]);
 
-  // Open the existing form when entering the dedicated Add/Edit routes.
+  // Open the form whenever the user enters a new Add/Edit route.
+  useEffect(() => {
+    if (!initialMode) {
+      initialRouteHandled.current = null;
+      return;
+    }
+
+    if (loading) return;
+
+    const routeKey = `${initialMode}:${productId ?? ""}`;
+
+    if (initialRouteHandled.current === routeKey) return;
+
+    initialRouteHandled.current = routeKey;
+
+    if (initialMode === "new") {
+      setEditingProduct(null);
+      setImageUrls([""]);
+      reset(emptyForm);
+      setFormError("");
+      setShowForm(true);
+      setMessage("");
+      return;
+    }
+
+    const product = products.find((item) => item._id === productId);
+
+    if (!product) {
+      setError("The requested product could not be found.");
+      return;
+    }
+
+    const existingImages =
+      product.images && product.images.length > 0 ? product.images : [""];
+
+    setEditingProduct(product);
+    setImageUrls(existingImages);
+
+    reset({
+      name: product.name,
+      slug: product.slug,
+      description: product.description,
+      price: String(product.price),
+      compareAtPrice:
+        product.compareAtPrice === undefined
+          ? ""
+          : String(product.compareAtPrice),
+      images: existingImages,
+      category: product.category,
+      subCategory: product.subCategory || "",
+      brand: product.brand || "",
+      variants: (product.variants || []).join(", "),
+      sku: product.sku,
+      stock: String(product.stock),
+      tags: (product.tags || []).join(", "),
+    });
+
+    setFormError("");
+    setShowForm(true);
+    setMessage("");
+  }, [initialMode, productId, loading, products, reset]);
   useEffect(() => {
     if (!initialMode || loading || initialRouteHandled.current) return;
 
-    initialRouteHandled.current = true;
+    const routeKey = `${initialMode}:${productId ?? ""}`;
+    initialRouteHandled.current = routeKey;
 
     if (initialMode === "new") {
       setEditingProduct(null);
