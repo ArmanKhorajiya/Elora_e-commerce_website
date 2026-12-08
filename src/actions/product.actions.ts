@@ -1,7 +1,7 @@
 "use server";
 
 import mongoose from "mongoose";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 import { getCurrentUser } from "@/lib/auth/get-user";
 import {
@@ -50,6 +50,8 @@ function isDuplicateError(error: unknown): boolean {
 }
 
 function revalidateProductPages() {
+  updateTag("products");
+
   revalidatePath("/");
   revalidatePath("/products");
   revalidatePath("/admin/products");
