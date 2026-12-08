@@ -1,3 +1,5 @@
+import { cacheLife, cacheTag } from "next/cache";
+
 import connectDB from "@/lib/mongodb";
 import Product from "@/models/Product";
 import type {
@@ -25,6 +27,18 @@ const sortOptions: Record<string, Record<string, 1 | -1>> = {
 };
 
 export async function getProducts(options: ProductListOptions = {}) {
+  "use cache";
+
+  // Product listing data follows the required 60-second ISR interval.
+  cacheLife({
+    stale: 60,
+    revalidate: 60,
+    expire: 3600,
+  });
+
+  // Allows product mutations to invalidate the cached listing.
+  cacheTag("products");
+
   await connectDB();
 
   const page = Math.max(1, options.page ?? 1);
@@ -66,12 +80,19 @@ export async function getProducts(options: ProductListOptions = {}) {
 
   const [products, total] = await Promise.all([
     Product.find(filter).sort(sort).skip(skip).limit(limit).lean(),
-
     Product.countDocuments(filter),
   ]);
 
+  // Return plain serializable data from the cached function.
+  const serializedProducts = products.map((product) => ({
+    ...product,
+    _id: product._id.toString(),
+    createdAt: product.createdAt.toISOString(),
+    updatedAt: product.updatedAt.toISOString(),
+  }));
+
   return {
-    products,
+    products: serializedProducts,
     pagination: {
       page,
       limit,
