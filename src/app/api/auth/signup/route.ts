@@ -4,6 +4,7 @@ import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import { hashPassword, isPasswordWithinLimit } from "@/lib/auth/password";
 import { getClientIp, signupRateLimit } from "@/lib/auth/rate-limit";
+import { registerSchema } from "@/lib/validations/auth";
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,44 +27,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    const body: unknown = await request.json();
+    const validation = registerSchema.safeParse(body);
 
-    const { name, email, password } = body;
-
-    if (
-      typeof name !== "string" ||
-      typeof email !== "string" ||
-      typeof password !== "string"
-    ) {
+    if (!validation.success) {
       return NextResponse.json(
-        { message: "Name, email, and password are required" },
+        {
+          message:
+            validation.error.issues[0]?.message ||
+            "Invalid registration details",
+          errors: validation.error.flatten().fieldErrors,
+        },
         { status: 400 },
       );
     }
 
-    const trimmedName = name.trim();
-    const normalizedEmail = email.trim().toLowerCase();
-
-    if (trimmedName.length < 2 || trimmedName.length > 50) {
-      return NextResponse.json(
-        { message: "Name must be between 2 and 50 characters" },
-        { status: 400 },
-      );
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      return NextResponse.json(
-        { message: "Please provide a valid email address" },
-        { status: 400 },
-      );
-    }
-
-    if (password.length < 8) {
-      return NextResponse.json(
-        { message: "Password must be at least 8 characters long" },
-        { status: 400 },
-      );
-    }
+    const { name, email, password } = validation.data;
 
     if (!isPasswordWithinLimit(password)) {
       return NextResponse.json(
@@ -74,9 +53,7 @@ export async function POST(request: NextRequest) {
 
     await connectDB();
 
-    const existingUser = await User.findOne({
-      email: normalizedEmail,
-    });
+    const existingUser = await User.findOne({ email });
 
     if (existingUser) {
       return NextResponse.json(
@@ -88,8 +65,8 @@ export async function POST(request: NextRequest) {
     const hashedPassword = await hashPassword(password);
 
     const user = await User.create({
-      name: trimmedName,
-      email: normalizedEmail,
+      name,
+      email,
       password: hashedPassword,
       role: "user",
     });

@@ -134,7 +134,7 @@ export default function LoginForm() {
 
         <p className="text-center text-sm text-zinc-400">
           Don&apos;t have an account?{" "}
-          <Link href="/signup" className="font-medium text-white underline">
+          <Link href="/register" className="font-medium text-white underline">
             Sign up
           </Link>
         </p>
