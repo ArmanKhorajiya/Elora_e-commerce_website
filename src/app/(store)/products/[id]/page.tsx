@@ -1,9 +1,23 @@
 import { Suspense } from "react";
+
+import connectDB from "@/lib/mongodb";
+import Product from "@/models/Product";
+
 import ProductDetailsRoute from "./ProductDetailsRoute";
 
 type ProductPageProps = {
   params: Promise<{ id: string }>;
 };
+
+export async function generateStaticParams() {
+  await connectDB();
+
+  const products = await Product.find({ isActive: true }).select("_id").lean();
+
+  return products.map((product) => ({
+    id: product._id.toString(),
+  }));
+}
 
 export default function ProductPage({ params }: ProductPageProps) {
   return (
