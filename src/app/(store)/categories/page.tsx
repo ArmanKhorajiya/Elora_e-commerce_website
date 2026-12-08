@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
 
 import connectDB from "@/lib/mongodb";
@@ -11,8 +11,16 @@ interface CategoryData {
   subCategories: string[];
 }
 
-async function CategoriesContent() {
-  await connection();
+async function getCategories() {
+  "use cache";
+
+  cacheLife({
+    stale: 60,
+    revalidate: 60,
+    expire: 3600,
+  });
+  cacheTag("products");
+
   await connectDB();
 
   const categoryData = (await Product.aggregate([
@@ -39,7 +47,7 @@ async function CategoriesContent() {
     },
   ])) as CategoryData[];
 
-  const categories = categoryData.map((category) => ({
+  return categoryData.map((category) => ({
     name: category._id,
     productCount: category.productCount,
     subCategories: category.subCategories
@@ -49,6 +57,10 @@ async function CategoriesContent() {
       )
       .sort((a, b) => a.localeCompare(b)),
   }));
+}
+
+async function CategoriesContent() {
+  const categories = await getCategories();
 
   return (
     <main className="min-h-screen bg-[#080E1C] px-4 py-12 text-[#FBF9F4] sm:px-6 lg:px-10">
