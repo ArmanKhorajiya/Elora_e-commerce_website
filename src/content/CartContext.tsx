@@ -18,6 +18,8 @@ type CartApiResponse = {
   cartItems?: CartItem[];
 };
 
+const CART_OWNER_KEY = "product-management-cart-owner";
+
 let activeCartUserId: string | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saveQueue: Promise<void> = Promise.resolve();
@@ -122,9 +124,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (cancelled) return;
 
+      const storedOwner =
+        typeof window !== "undefined"
+          ? localStorage.getItem(CART_OWNER_KEY)
+          : null;
+
       if (status === "unauthenticated" || !userId) {
-        if (previousUserId.current) {
+        if (previousUserId.current || storedOwner) {
           useCartStore.getState().clearCart();
+          localStorage.removeItem(CART_OWNER_KEY);
           previousUserId.current = null;
         }
 
@@ -133,29 +141,47 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (previousUserId.current && previousUserId.current !== userId) {
+      // Do not carry one user's cart into another user's account.
+      if (
+        (previousUserId.current && previousUserId.current !== userId) ||
+        (storedOwner && storedOwner !== userId)
+      ) {
         useCartStore.getState().clearCart();
+        localStorage.removeItem(CART_OWNER_KEY);
       }
 
       syncPaused = false;
 
       try {
-        const localItems = useCartStore.getState().cartItems;
+        const isAlreadySynced = localStorage.getItem(CART_OWNER_KEY) === userId;
 
-        const response = await fetch("/api/cart", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            mode: "merge",
-            items: localItems.map((item) => ({
-              productId: item.product._id,
-              variant: item.variant,
-              quantity: item.quantity,
-            })),
-          }),
-        });
+        let response: Response;
+
+        if (isAlreadySynced) {
+          // Refresh: database is the source of truth.
+          response = await fetch("/api/cart", {
+            method: "GET",
+            cache: "no-store",
+          });
+        } else {
+          // First login or guest-to-user transition: merge once.
+          const localItems = useCartStore.getState().cartItems;
+
+          response = await fetch("/api/cart", {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              mode: "merge",
+              items: localItems.map((item) => ({
+                productId: item.product._id,
+                variant: item.variant,
+                quantity: item.quantity,
+              })),
+            }),
+          });
+        }
 
         const data: CartApiResponse = await response.json();
 
@@ -166,6 +192,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
 
         useCartStore.getState().setCartItems(data.cartItems);
+
+        localStorage.setItem(CART_OWNER_KEY, userId);
 
         previousUserId.current = userId;
         activeCartUserId = userId;

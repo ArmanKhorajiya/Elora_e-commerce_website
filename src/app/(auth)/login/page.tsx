@@ -9,7 +9,7 @@ export default async function LoginPage() {
   const userId = await getAuthenticatedUserId();
 
   if (userId) {
-    redirect("/dashboard");
+    redirect("/auth-redirect");
   }
 
   return <LoginForm />;
