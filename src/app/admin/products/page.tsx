@@ -255,58 +255,6 @@ export default function AdminProductsPage({
     setShowForm(true);
     setMessage("");
   }, [initialMode, productId, loading, products, reset]);
-  useEffect(() => {
-    if (!initialMode || loading || initialRouteHandled.current) return;
-
-    const routeKey = `${initialMode}:${productId ?? ""}`;
-    initialRouteHandled.current = routeKey;
-
-    if (initialMode === "new") {
-      setEditingProduct(null);
-      setImageUrls([""]);
-      reset(emptyForm);
-      setFormError("");
-      setShowForm(true);
-      setMessage("");
-      return;
-    }
-
-    const product = products.find((item) => item._id === productId);
-
-    if (!product) {
-      setError("The requested product could not be found.");
-      return;
-    }
-
-    const existingImages =
-      product.images && product.images.length > 0 ? product.images : [""];
-
-    setEditingProduct(product);
-    setImageUrls(existingImages);
-
-    reset({
-      name: product.name,
-      slug: product.slug,
-      description: product.description,
-      price: String(product.price),
-      compareAtPrice:
-        product.compareAtPrice === undefined
-          ? ""
-          : String(product.compareAtPrice),
-      images: existingImages,
-      category: product.category,
-      subCategory: product.subCategory || "",
-      brand: product.brand || "",
-      variants: (product.variants || []).join(", "),
-      sku: product.sku,
-      stock: String(product.stock),
-      tags: (product.tags || []).join(", "),
-    });
-
-    setFormError("");
-    setShowForm(true);
-    setMessage("");
-  }, [initialMode, productId, loading, products, reset]);
 
   function generateSlug(value: string) {
     return value

@@ -1,5 +1,5 @@
 import AdminProductsPage from "../page";
 
 export default function NewAdminProductPage() {
-  return <AdminProductsPage initialMode="new" />;
+  return <AdminProductsPage key="new" initialMode="new" />;
 }

@@ -17,5 +17,5 @@ export default async function EditAdminProductPage({
     notFound();
   }
 
-  return <AdminProductsPage initialMode="edit" productId={id} />;
+  return <AdminProductsPage key={id} initialMode="edit" productId={id} />;
 }
