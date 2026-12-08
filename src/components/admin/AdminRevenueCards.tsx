@@ -71,33 +71,48 @@ export default function AdminRevenueCards() {
   return (
     <section className="mb-10">
       <div className="mb-5">
-        <h2 className="text-xl font-semibold">Revenue Overview</h2>
-        <p className="mt-1 text-sm text-gray-400">
+        <h2 className="text-lg font-semibold tracking-wide text-[#FBF9F4]">
+          Revenue Overview
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-[#FBF9F4]/50">
           Revenue is recorded when an order is delivered and adjusted when it is
           returned.
         </p>
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-red-900 bg-red-950/30 p-5 text-sm text-red-400">
+        <div className="rounded-xl border border-rose-400/25 bg-rose-400/10 p-5 text-sm text-rose-300">
           {error}
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {revenueCards.map((card) => (
             <div
               key={card.key}
-              className="rounded-xl border border-zinc-800 bg-zinc-950 p-5"
+              className="group relative overflow-hidden rounded-xl border border-[#C5A880]/20 bg-[#101A30] p-5 shadow-[0_8px_28px_rgba(0,0,0,0.16)] transition-all duration-300 hover:-translate-y-1 hover:border-[#C5A880]/45"
             >
-              <p className="text-sm font-medium text-gray-400">{card.title}</p>
+              <div
+                aria-hidden="true"
+                className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#C5A880]/6 blur-2xl transition-all duration-300 group-hover:bg-[#C5A880]/12"
+              />
 
-              <p className="mt-2 text-2xl font-bold text-white">
-                {loading
-                  ? "Loading..."
-                  : formatCurrency(revenue?.[card.key] ?? 0)}
-              </p>
+              <div className="relative">
+                <p className="text-xs font-medium tracking-wide text-[#FBF9F4]/55">
+                  {card.title}
+                </p>
 
-              <p className="mt-2 text-xs text-gray-500">{card.description}</p>
+                <p className="mt-3 text-2xl font-semibold tracking-tight text-[#C5A880]">
+                  {loading
+                    ? "Loading..."
+                    : formatCurrency(revenue?.[card.key] ?? 0)}
+                </p>
+
+                <div className="mt-4 h-px w-9 bg-[#C5A880]/55 transition-all duration-300 group-hover:w-14" />
+
+                <p className="mt-3 text-[11px] text-[#FBF9F4]/40">
+                  {card.description}
+                </p>
+              </div>
             </div>
           ))}
         </div>

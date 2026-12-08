@@ -208,6 +208,7 @@ export default function Navbar() {
 
   const authLoading = status === "loading";
   const isAdmin = user?.role === "admin";
+  const isAdminMode = isAdmin && pathname.startsWith("/admin");
   const wishlistCount = user ? wishlistIds.length : 0;
 
   useEffect(() => {
@@ -251,7 +252,7 @@ export default function Navbar() {
         target?.isContentEditable;
 
       if (
-        !isAdmin &&
+        !isAdminMode &&
         ((event.key === "/" && !isTypingField) ||
           ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k"))
       ) {
@@ -263,7 +264,7 @@ export default function Navbar() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isAdmin]);
+  }, [isAdminMode]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -344,7 +345,7 @@ export default function Navbar() {
     }
   }
 
-  const navLinks = isAdmin
+  const navLinks = isAdminMode
     ? [
         { label: "DASHBOARD", href: "/admin" },
         { label: "MANAGE PRODUCTS", href: "/admin/products" },
@@ -385,7 +386,7 @@ export default function Navbar() {
       >
         {/* Left: Brand Wordmark */}
         <Link
-          href={isAdmin ? "/admin" : "/"}
+          href={isAdminMode ? "/admin" : "/"}
           aria-label="ELORA Home"
           onClick={() => setMobileMenuOpen(false)}
           className="group flex shrink-0 items-center py-1 focus:outline-none"
@@ -422,18 +423,19 @@ export default function Navbar() {
         </nav>
 
         {/* Admin shortcut to storefront */}
+        {/* Role-aware side switch */}
         {isAdmin && (
           <Link
-            href="/products"
+            href={isAdminMode ? "/" : "/admin"}
             className="hidden shrink-0 items-center rounded-sm border border-[#C5A880]/55 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] sm:inline-flex"
           >
-            Go to User Side
+            {isAdminMode ? "Go to User Side" : "Go to Admin Side"}
           </Link>
         )}
 
         {/* Right: Expandable Search + Actions + Auth */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {!isAdmin && (
+          {!isAdminMode && (
             <div
               ref={desktopSearchContainerRef}
               className="relative hidden items-center md:flex"
@@ -512,7 +514,7 @@ export default function Navbar() {
             </div>
           )}
 
-          {!isAdmin && (
+          {!isAdminMode && (
             <>
               <Link
                 href="/wishlist"
@@ -603,7 +605,7 @@ export default function Navbar() {
                     >
                       My Profile
                     </Link>
-                    {!isAdmin && (
+                    {!isAdminMode && (
                       <>
                         <Link
                           href="/orders"
@@ -695,7 +697,7 @@ export default function Navbar() {
         }`}
       >
         <div className="space-y-4 px-4 py-5 sm:px-6">
-          {!isAdmin && (
+          {!isAdminMode && (
             <form
               onSubmit={handleSearch}
               className="flex items-center rounded-sm border border-[#C5A880]/30 bg-[#0A1124] px-3.5 py-2.5 focus-within:border-[#C5A880]"
@@ -753,11 +755,11 @@ export default function Navbar() {
 
           {isAdmin && (
             <Link
-              href="/products"
+              href={isAdminMode ? "/" : "/admin"}
               onClick={() => setMobileMenuOpen(false)}
               className="block rounded-sm border border-[#C5A880]/45 px-4 py-3 text-center text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-colors hover:bg-[#C5A880] hover:text-[#0A1124]"
             >
-              Go to User Side
+              {isAdminMode ? "Go to User Side" : "Go to Admin Side"}
             </Link>
           )}
 
