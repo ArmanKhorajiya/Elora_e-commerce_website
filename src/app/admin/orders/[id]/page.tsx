@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Order, { type OrderStatus } from "@/models/Order";
+import OrderStatusActions from "./OrderStatusActions";
+
 export const instant = false;
 
 type AdminOrder = {
@@ -95,6 +97,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps) {
   if (!mongoose.isValidObjectId(id)) {
     notFound();
   }
+
   await connection();
   await connectDB();
 
@@ -144,6 +147,11 @@ export default async function AdminOrderDetailsPage({ params }: PageProps) {
             {statusLabels[order.status]}
           </span>
         </div>
+
+        <OrderStatusActions
+          orderId={order._id.toString()}
+          currentStatus={order.status}
+        />
 
         <section className="mb-6 rounded-xl border border-gray-800 bg-gray-900 p-5">
           <h2 className="mb-5 text-lg font-semibold">Customer Information</h2>
