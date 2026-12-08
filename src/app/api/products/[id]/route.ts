@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
 import {
@@ -99,6 +100,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       );
     }
 
+    revalidateTag("products", "max");
+
     return NextResponse.json(
       {
         message: "Product updated successfully",
@@ -160,6 +163,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
         { status: 404 },
       );
     }
+
+    revalidateTag("products", "max");
 
     return NextResponse.json(
       {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
 import { createProduct, getProducts } from "@/lib/services/product.service";
@@ -28,7 +29,6 @@ export async function GET(request: NextRequest) {
     const maxPriceParam = searchParams.get("maxPrice");
 
     const minPrice = minPriceParam !== null ? Number(minPriceParam) : undefined;
-
     const maxPrice = maxPriceParam !== null ? Number(maxPriceParam) : undefined;
 
     if (
@@ -96,6 +96,8 @@ export async function POST(request: NextRequest) {
     }
 
     const product = await createProduct(validation.data);
+
+    revalidateTag("products", "max");
 
     return NextResponse.json(
       {
