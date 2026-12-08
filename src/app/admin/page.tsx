@@ -40,6 +40,16 @@ const orderStatCards = [
     title: "Return Requests",
     color: "text-orange-400",
   },
+  {
+    key: "returned",
+    title: "Returned Orders",
+    color: "text-purple-400",
+  },
+  {
+    key: "returnRejected",
+    title: "Return Rejected",
+    color: "text-gray-400",
+  },
 ] as const;
 
 function formatCurrency(amount: number) {

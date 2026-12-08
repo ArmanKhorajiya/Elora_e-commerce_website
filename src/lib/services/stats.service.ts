@@ -128,6 +128,50 @@ export async function getAdminAnalytics(period: AnalyticsPeriod) {
   };
 }
 
+function getOrderTotal(order: {
+  total?: number | null;
+  totalAmount?: number | null;
+  items: { price: number; quantity: number }[];
+}): number {
+  const total = Number(order.total);
+
+  if (
+    order.total !== null &&
+    order.total !== undefined &&
+    Number.isFinite(total) &&
+    total >= 0
+  ) {
+    return total;
+  }
+
+  const totalAmount = Number(order.totalAmount);
+
+  if (
+    order.totalAmount !== null &&
+    order.totalAmount !== undefined &&
+    Number.isFinite(totalAmount) &&
+    totalAmount >= 0
+  ) {
+    return totalAmount;
+  }
+
+  return order.items.reduce((sum, item) => {
+    const price = Number(item.price);
+    const quantity = Number(item.quantity);
+
+    if (
+      Number.isFinite(price) &&
+      Number.isFinite(quantity) &&
+      price >= 0 &&
+      quantity >= 0
+    ) {
+      return sum + price * quantity;
+    }
+
+    return sum;
+  }, 0);
+}
+
 export async function getAdminDashboardStats() {
   await connectDB();
 
@@ -138,6 +182,8 @@ export async function getAdminDashboardStats() {
     deliveredOrders,
     cancelledOrRejectedOrders,
     waitingReturnRequests,
+    returnedOrders,
+    returnRejectedOrders,
     totalProducts,
     totalCustomers,
     recentOrders,
@@ -158,6 +204,10 @@ export async function getAdminDashboardStats() {
     }),
 
     Order.countDocuments({ status: "return_requested" }),
+
+    Order.countDocuments({ status: "returned" }),
+
+    Order.countDocuments({ status: "return_rejected" }),
 
     Product.countDocuments({}),
 
@@ -187,6 +237,8 @@ export async function getAdminDashboardStats() {
       delivered: deliveredOrders,
       cancelledOrRejected: cancelledOrRejectedOrders,
       waitingReturns: waitingReturnRequests,
+      returned: returnedOrders,
+      returnRejected: returnRejectedOrders,
     },
 
     storeStats: {
@@ -210,7 +262,7 @@ export async function getAdminDashboardStats() {
           (total, item) => total + item.quantity,
           0,
         ),
-        total: order.total,
+        total: getOrderTotal(order),
         status: order.status,
       };
     }),
