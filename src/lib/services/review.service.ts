@@ -89,10 +89,10 @@ export async function createOrderReview(input: CreateOrderReviewInput) {
         throw new Error("PRODUCT_NOT_IN_ORDER");
       }
 
+      // A user cannot review the same product through another order.
       const existingReview = await Review.findOne({
         user: userId,
         product: productId,
-        order: order._id,
       }).session(session);
 
       if (existingReview) {

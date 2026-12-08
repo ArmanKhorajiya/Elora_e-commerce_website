@@ -74,6 +74,7 @@ export default function AdminProductsPage({
     handleSubmit: submitForm,
     reset,
     setValue,
+    setError: setFieldError,
     formState: { errors: formErrors },
   } = useForm<ProductForm>({
     resolver: zodResolver(productFormSchema),
@@ -258,15 +259,27 @@ export default function AdminProductsPage({
         : await createProductAction(payload);
 
       if (!result.success) {
-        const validationErrors = result.fieldErrors
-          ? Object.entries(result.fieldErrors)
-              .flatMap(([field, messages]) =>
-                messages.map((item) => `${field}: ${item}`),
-              )
-              .join(", ")
-          : "";
+        if (result.fieldErrors) {
+          let hasFieldErrors = false;
 
-        throw new Error(validationErrors || result.message);
+          Object.entries(result.fieldErrors).forEach(([field, messages]) => {
+            if (messages?.length) {
+              setFieldError(field as keyof ProductForm, {
+                type: "server",
+                message: messages[0],
+              });
+
+              hasFieldErrors = true;
+            }
+          });
+
+          if (hasFieldErrors) {
+            setFormError("Please correct the highlighted fields.");
+            return;
+          }
+        }
+
+        throw new Error(result.message);
       }
 
       setShowForm(false);

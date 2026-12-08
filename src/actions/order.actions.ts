@@ -110,10 +110,24 @@ export async function createOrderAction(
     const validation = createCheckoutOrderSchema.safeParse(input);
 
     if (!validation.success) {
+      const fieldErrors: Record<string, string[]> = {};
+
+      for (const issue of validation.error.issues) {
+        const field = issue.path.join(".");
+
+        if (!field) continue;
+
+        if (!fieldErrors[field]) {
+          fieldErrors[field] = [];
+        }
+
+        fieldErrors[field].push(issue.message);
+      }
+
       return {
         success: false,
-        message: "Invalid shipping address. Please check your information.",
-        fieldErrors: validation.error.flatten().fieldErrors,
+        message: "Please correct the highlighted fields.",
+        fieldErrors,
       };
     }
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 
@@ -55,13 +55,13 @@ export default function CheckoutPage() {
     0,
   );
 
-  // The order model currently uses free shipping.
   const shippingFee = 0;
   const total = subtotal + shippingFee;
 
   const {
     register,
     handleSubmit,
+    setError: setFieldError,
     formState: { errors },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutFormSchema),
@@ -104,7 +104,27 @@ export default function CheckoutPage() {
       });
 
       if (!result.success) {
-        setError(result.message);
+        let hasFieldErrors = false;
+
+        if (result.fieldErrors) {
+          Object.entries(result.fieldErrors).forEach(([field, messages]) => {
+            if (messages?.length) {
+              setFieldError(field as Path<CheckoutFormData>, {
+                type: "server",
+                message: messages[0],
+              });
+
+              hasFieldErrors = true;
+            }
+          });
+        }
+
+        setError(
+          hasFieldErrors
+            ? "Please correct the highlighted fields."
+            : result.message,
+        );
+
         return;
       }
 
