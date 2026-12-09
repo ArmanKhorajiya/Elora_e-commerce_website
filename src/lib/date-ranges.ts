@@ -138,7 +138,7 @@ export function getAnalyticsDateRange(
   period: AnalyticsPeriod,
   now = new Date(),
 ): DateRange {
-  const { year, month, day } = getZonedDateParts(now);
+  const { year, month } = getZonedDateParts(now);
   const revenueRanges = getRevenueDateRanges(now);
 
   if (period === "daily") {

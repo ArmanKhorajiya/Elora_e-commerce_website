@@ -142,7 +142,7 @@ export default function AdminAnalyticsPage() {
             </h1>
 
             <p className="mt-2 text-gray-400">
-              Track your store's revenue and sales performance.
+              Track your store&apos;s revenue and sales performance.
             </p>
           </div>
 

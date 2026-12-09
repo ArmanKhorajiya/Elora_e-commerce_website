@@ -281,7 +281,11 @@ export default function OrdersPage() {
   }, []);
 
   useEffect(() => {
-    fetchOrders();
+    const timer = window.setTimeout(() => {
+      void fetchOrders();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [fetchOrders]);
 
   async function updateOrder(

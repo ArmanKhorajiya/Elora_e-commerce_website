@@ -28,7 +28,7 @@ export default function CartPage() {
           <h1 className="mt-6 text-3xl font-bold">Your cart is empty</h1>
 
           <p className="mt-3 text-gray-400">
-            Looks like you haven't added anything to your cart yet.
+            Looks like you haven&apos;t added anything to your cart yet.
           </p>
 
           <Link

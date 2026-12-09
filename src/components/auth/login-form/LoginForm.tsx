@@ -200,7 +200,7 @@ export default function LoginForm() {
                 </button>
 
                 <p className="pt-3 text-center text-sm text-[#74716A]">
-                  Don't have an account?{" "}
+                  Don&apos;t have an account?{" "}
                   <Link
                     href="/register"
                     className="font-semibold text-[#9B784C] underline decoration-[#C5A880] underline-offset-4 transition hover:text-[#0A1124]"

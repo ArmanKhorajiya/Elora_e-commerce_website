@@ -194,18 +194,6 @@ function ProductReviewPanel({
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    if (existingReview) {
-      setRating(existingReview.rating);
-      setComment(existingReview.comment);
-      setEditing(false);
-    } else {
-      setRating(5);
-      setComment("");
-      setEditing(true);
-    }
-  }, [existingReview?._id, existingReview?.rating, existingReview?.comment]);
-
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -517,13 +505,21 @@ export default function OrderDetailsPage() {
   }, [orderId]);
 
   useEffect(() => {
-    fetchOrder();
+    const timer = window.setTimeout(() => {
+      void fetchOrder();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [fetchOrder]);
 
   useEffect(() => {
-    if (order?.status === "delivered") {
-      fetchReviews();
-    }
+    if (order?.status !== "delivered") return;
+
+    const timer = window.setTimeout(() => {
+      void fetchReviews();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [order?.status, fetchReviews]);
 
   async function updateOrder(status: "cancelled" | "return_requested") {
@@ -608,7 +604,6 @@ export default function OrderDetailsPage() {
       </main>
     );
   }
-
   const showCancel = order.status === "pending" || order.status === "confirmed";
 
   const showReturn = canRequestReturn(order);
@@ -741,6 +736,7 @@ export default function OrderDetailsPage() {
                         <p className="text-sm text-red-400">{reviewsError}</p>
                       ) : (
                         <ProductReviewPanel
+                          key={`${productId}-${existingReview?._id ?? "new"}-${existingReview?.rating ?? ""}-${existingReview?.comment ?? ""}`}
                           orderId={orderId}
                           productId={productId}
                           productName={item.name}

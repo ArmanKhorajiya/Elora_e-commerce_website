@@ -81,7 +81,7 @@ export default function ContactPage() {
             </p>
 
             <h2 className="mt-3 text-2xl font-semibold sm:text-3xl">
-              We'd Like to Hear From You
+              We&apos;d Like to Hear From You
             </h2>
 
             <p className="mt-3 leading-7 text-[#FBF9F4]/60">

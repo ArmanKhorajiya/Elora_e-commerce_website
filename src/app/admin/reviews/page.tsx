@@ -195,11 +195,6 @@ export default function AdminReviewsPage() {
         ) : (
           <div className="space-y-5">
             {reviews.map((review) => {
-              const product =
-                review.product && typeof review.product !== "string"
-                  ? review.product
-                  : null;
-
               return (
                 <section
                   key={review._id}
