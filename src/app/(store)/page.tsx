@@ -5,6 +5,7 @@ import { cacheLife } from "next/cache";
 import connectDB from "@/lib/mongodb";
 import Product from "@/models/Product";
 import ProductCard from "@/components/products/ProductCard";
+import HomeHashScroll from "@/components/layout/HomeHashScroll";
 import type { Product as ProductType } from "@/types/product";
 
 async function getHomePageData() {
@@ -346,6 +347,8 @@ async function HomePageContent() {
           </p>
         )}
       </section>
+
+      <HomeHashScroll />
     </>
   );
 }
