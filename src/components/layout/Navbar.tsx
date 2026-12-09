@@ -299,9 +299,13 @@ export default function Navbar() {
   }, [searchOpen, accountMenuOpen]);
 
   useEffect(() => {
-    setMobileMenuOpen(false);
-    setAccountMenuOpen(false);
-    setSearchOpen(false);
+    const timer = window.setTimeout(() => {
+      setMobileMenuOpen(false);
+      setAccountMenuOpen(false);
+      setSearchOpen(false);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [pathname]);
 
   const initials =
@@ -327,7 +331,8 @@ export default function Navbar() {
 
       useCartStore.getState().clearCart();
 
-      window.location.assign("/login");
+      router.replace("/login");
+      router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
       resumeCartSync();

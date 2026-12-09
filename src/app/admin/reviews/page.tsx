@@ -92,7 +92,11 @@ export default function AdminReviewsPage() {
   }, []);
 
   useEffect(() => {
-    fetchReviews();
+    const timer = window.setTimeout(() => {
+      void fetchReviews();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [fetchReviews]);
 
   async function deleteReview(reviewId: string) {

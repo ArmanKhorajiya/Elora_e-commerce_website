@@ -32,7 +32,11 @@ export default function ProductList() {
   const sort = params.get("sort") || "newest";
 
   useEffect(() => {
-    setSearchInput(search);
+    const timer = window.setTimeout(() => {
+      setSearchInput(search);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [search]);
 
   useEffect(() => {
@@ -341,8 +345,8 @@ export default function ProductList() {
             </h2>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-(--muted)">
-              We couldn't find any products matching your search. Try another
-              product name or explore the full collection.
+              We couldn&apos;t find any products matching your search. Try
+              another product name or explore the full collection.
             </p>
 
             <button

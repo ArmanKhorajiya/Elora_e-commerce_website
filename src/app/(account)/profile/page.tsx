@@ -32,9 +32,6 @@ export default function ProfilePage() {
 
   const fetchProfile = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
-
       const response = await fetch("/api/auth/me", {
         cache: "no-store",
       });
@@ -57,11 +54,15 @@ export default function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    if (status === "authenticated") {
-      fetchProfile();
-    } else if (status === "unauthenticated") {
-      setLoading(false);
-    }
+    const timer = window.setTimeout(() => {
+      if (status === "authenticated") {
+        void fetchProfile();
+      } else if (status === "unauthenticated") {
+        setLoading(false);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [status, fetchProfile]);
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
@@ -169,7 +170,7 @@ export default function ProfilePage() {
       .map((part) => part[0]?.toUpperCase())
       .join("") || "U";
 
-  if (status === "loading" || loading) {
+  if (status === "loading" || (status === "authenticated" && loading)) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-950 text-gray-400">
         Loading your profile...
@@ -198,7 +199,11 @@ export default function ProfilePage() {
         <p className="text-red-400">{error}</p>
         <button
           type="button"
-          onClick={fetchProfile}
+          onClick={() => {
+            setLoading(true);
+            setError("");
+            void fetchProfile();
+          }}
           className="mt-5 rounded-lg bg-white px-5 py-2.5 font-semibold text-gray-900 hover:bg-gray-200"
         >
           Try Again

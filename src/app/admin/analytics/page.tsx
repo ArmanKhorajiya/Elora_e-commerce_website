@@ -75,7 +75,11 @@ export default function AdminAnalyticsPage() {
   }, [period, range]);
 
   useEffect(() => {
-    fetchAnalytics();
+    const timer = window.setTimeout(() => {
+      void fetchAnalytics();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [fetchAnalytics]);
 
   const revenueCards = [

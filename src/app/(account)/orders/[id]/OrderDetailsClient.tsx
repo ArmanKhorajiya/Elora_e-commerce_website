@@ -9,6 +9,7 @@ import {
   updateReviewAction,
   deleteReviewAction,
 } from "@/actions/review.actions";
+import Image from "next/image";
 
 type OrderStatus =
   | "pending"
@@ -607,7 +608,6 @@ export default function OrderDetailsPage() {
   const showCancel = order.status === "pending" || order.status === "confirmed";
 
   const showReturn = canRequestReturn(order);
-  const deliveredDate = getDeliveredDate(order);
 
   const subtotal =
     order.subtotal ??
@@ -696,9 +696,12 @@ export default function OrderDetailsPage() {
                 >
                   <div className="flex flex-wrap items-center gap-4">
                     {image ? (
-                      <img
+                      <Image
                         src={image}
                         alt={item.name}
+                        width={80}
+                        height={80}
+                        unoptimized
                         className="h-20 w-20 rounded-lg border border-zinc-700 object-cover"
                       />
                     ) : (

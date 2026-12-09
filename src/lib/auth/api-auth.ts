@@ -23,6 +23,7 @@ type ApiAuthResult =
 export async function authenticateApiRequest(
   _request: NextRequest,
 ): Promise<ApiAuthResult> {
+  void _request;
   try {
     // Get the authenticated Auth.js session.
     const session = await auth();

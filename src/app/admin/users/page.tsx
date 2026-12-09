@@ -72,7 +72,11 @@ export default function AdminUsersPage() {
   }, [page, limit, search]);
 
   useEffect(() => {
-    fetchUsers();
+    const timer = window.setTimeout(() => {
+      void fetchUsers();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [fetchUsers]);
 
   async function handleDeleteUser(user: UserRecord) {

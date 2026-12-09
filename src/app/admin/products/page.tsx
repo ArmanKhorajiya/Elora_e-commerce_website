@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Product } from "@/types/product";
-
+import Image from "next/image";
 import {
   createProductAction,
   updateProductAction,
@@ -117,69 +117,77 @@ export default function AdminProductsPage({
   }, [page, search, limit]);
 
   useEffect(() => {
-    fetchProducts();
+    const timer = window.setTimeout(() => {
+      void fetchProducts();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [fetchProducts]);
 
   // Open the form whenever the user enters a new Add/Edit route.
   useEffect(() => {
-    if (!initialMode) {
-      initialRouteHandled.current = null;
-      return;
-    }
+    const timer = window.setTimeout(() => {
+      if (!initialMode) {
+        initialRouteHandled.current = null;
+        return;
+      }
 
-    if (loading) return;
+      if (loading) return;
 
-    const routeKey = `${initialMode}:${productId ?? ""}`;
+      const routeKey = `${initialMode}:${productId ?? ""}`;
 
-    if (initialRouteHandled.current === routeKey) return;
+      if (initialRouteHandled.current === routeKey) return;
 
-    initialRouteHandled.current = routeKey;
+      initialRouteHandled.current = routeKey;
 
-    if (initialMode === "new") {
-      setEditingProduct(null);
-      setImageUrls([""]);
-      reset(emptyForm);
+      if (initialMode === "new") {
+        setEditingProduct(null);
+        setImageUrls([""]);
+        reset(emptyForm);
+        setFormError("");
+        setShowForm(true);
+        setMessage("");
+        return;
+      }
+
+      const product = products.find((item) => item._id === productId);
+
+      if (!product) {
+        setError("The requested product could not be found.");
+        return;
+      }
+
+      const existingImages =
+        product.images && product.images.length > 0 ? product.images : [""];
+
+      setEditingProduct(product);
+      setImageUrls(existingImages);
+
+      reset({
+        name: product.name,
+        slug: product.slug,
+        description: product.description,
+        price: String(product.price),
+        compareAtPrice:
+          product.compareAtPrice === undefined
+            ? ""
+            : String(product.compareAtPrice),
+        images: existingImages,
+        category: product.category,
+        subCategory: product.subCategory || "",
+        brand: product.brand || "",
+        variants: (product.variants || []).join(", "),
+        sku: product.sku,
+        stock: String(product.stock),
+        tags: (product.tags || []).join(", "),
+      });
+
       setFormError("");
       setShowForm(true);
       setMessage("");
-      return;
-    }
+    }, 0);
 
-    const product = products.find((item) => item._id === productId);
-
-    if (!product) {
-      setError("The requested product could not be found.");
-      return;
-    }
-
-    const existingImages =
-      product.images && product.images.length > 0 ? product.images : [""];
-
-    setEditingProduct(product);
-    setImageUrls(existingImages);
-
-    reset({
-      name: product.name,
-      slug: product.slug,
-      description: product.description,
-      price: String(product.price),
-      compareAtPrice:
-        product.compareAtPrice === undefined
-          ? ""
-          : String(product.compareAtPrice),
-      images: existingImages,
-      category: product.category,
-      subCategory: product.subCategory || "",
-      brand: product.brand || "",
-      variants: (product.variants || []).join(", "),
-      sku: product.sku,
-      stock: String(product.stock),
-      tags: (product.tags || []).join(", "),
-    });
-
-    setFormError("");
-    setShowForm(true);
-    setMessage("");
+    return () => window.clearTimeout(timer);
   }, [initialMode, productId, loading, products, reset]);
 
   function generateSlug(value: string) {
@@ -475,9 +483,12 @@ export default function AdminProductsPage({
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           {product.images?.[0] ? (
-                            <img
+                            <Image
                               src={product.images[0]}
                               alt={product.name}
+                              width={48}
+                              height={48}
+                              unoptimized
                               className="h-12 w-12 rounded-lg border border-gray-700 object-cover"
                             />
                           ) : (

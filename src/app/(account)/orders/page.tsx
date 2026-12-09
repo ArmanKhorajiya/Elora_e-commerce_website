@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { formatISTDate, formatISTDateTime } from "@/lib/date-time";
+import Image from "next/image";
 
 type OrderStatus =
   | "pending"
@@ -579,9 +580,12 @@ export default function OrdersPage() {
                                 title={`View ${item.name}`}
                               >
                                 {item.image ? (
-                                  <img
+                                  <Image
                                     src={item.image}
                                     alt={item.name}
+                                    width={80}
+                                    height={80}
+                                    unoptimized
                                     className="h-full w-full object-contain p-1"
                                   />
                                 ) : (

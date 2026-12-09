@@ -32,8 +32,12 @@ export default function ProductFilters({
     : [];
 
   useEffect(() => {
-    setMinPrice(searchParams.get("minPrice") || "");
-    setMaxPrice(searchParams.get("maxPrice") || "");
+    const timer = window.setTimeout(() => {
+      setMinPrice(searchParams.get("minPrice") || "");
+      setMaxPrice(searchParams.get("maxPrice") || "");
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [searchParams]);
 
   function updateFilter(key: string, value: string) {

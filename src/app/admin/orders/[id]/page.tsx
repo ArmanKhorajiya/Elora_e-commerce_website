@@ -5,7 +5,8 @@ import { connection } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Order, { type OrderStatus } from "@/models/Order";
 import OrderStatusActions from "./OrderStatusActions";
-import { formatISTDate, formatISTDateTime } from "@/lib/date-time";
+import { formatISTDateTime } from "@/lib/date-time";
+import Image from "next/image";
 
 export const instant = false;
 
@@ -240,9 +241,12 @@ export default async function AdminOrderDetailsPage({ params }: PageProps) {
                   title={`View ${item.name}`}
                 >
                   {item.image ? (
-                    <img
+                    <Image
                       src={item.image}
                       alt={item.name}
+                      width={80}
+                      height={80}
+                      unoptimized
                       className="h-20 w-20 rounded-lg border border-gray-700 bg-white object-contain transition hover:opacity-80"
                     />
                   ) : (

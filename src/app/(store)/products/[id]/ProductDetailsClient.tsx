@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-
+import Image from "next/image";
 import type { Product } from "@/types/product";
 import { useCart } from "@/content/CartContext";
 
@@ -214,9 +214,12 @@ export default function ProductDetailsClient({
               )}
 
               {!imageFailed && selectedImage ? (
-                <img
+                <Image
                   src={selectedImage}
                   alt={`${product.name} - Image ${selectedImageIndex + 1}`}
+                  width={800}
+                  height={800}
+                  unoptimized
                   className="max-h-125 w-full object-contain p-8"
                   onError={() => setImageFailed(true)}
                 />
@@ -243,9 +246,12 @@ export default function ProductDetailsClient({
                         : "border-gray-700 hover:border-gray-400"
                     }`}
                   >
-                    <img
+                    <Image
                       src={image}
                       alt={`${product.name} thumbnail ${index + 1}`}
+                      width={80}
+                      height={80}
+                      unoptimized
                       className="h-full w-full object-contain p-1"
                     />
                   </button>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCart } from "@/content/CartContext";
-
+import Image from "next/image";
 export default function CartPage() {
   const {
     cartItems,
@@ -67,9 +67,12 @@ export default function CartPage() {
                   className="flex h-32 w-full shrink-0 items-center justify-center rounded-xl bg-gray-800 sm:w-32"
                 >
                   {product.images?.[0] ? (
-                    <img
+                    <Image
                       src={product.images[0]}
                       alt={product.name}
+                      width={128}
+                      height={128}
+                      unoptimized
                       className="h-full w-full rounded-xl object-contain p-3"
                     />
                   ) : (

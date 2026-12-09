@@ -1,5 +1,5 @@
 "use client";
-
+import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -77,9 +77,12 @@ export default function ProductCard({ product }: ProductCardProps) {
             )}
 
             {!imageFailed && product.images?.[0] ? (
-              <img
+              <Image
                 src={product.images[0]}
                 alt={product.name}
+                width={600}
+                height={600}
+                unoptimized
                 className="h-full w-full object-contain p-4"
                 onError={() => setImageFailed(true)}
               />
