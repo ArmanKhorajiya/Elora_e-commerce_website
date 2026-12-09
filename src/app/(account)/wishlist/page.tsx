@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 
 import { useWishlist } from "@/content/WishlistContext";
 import ProductCard from "@/components/products/ProductCard";
@@ -9,12 +10,14 @@ import type { Product } from "@/types/product";
 
 export default function WishlistPage() {
   const { wishlistIds } = useWishlist();
+  const { data: session } = useSession();
+
+  const isAdmin = session?.user?.role === "admin";
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Create a stable dependency from the wishlist IDs.
   const wishlistKey = wishlistIds.join(",");
 
   useEffect(() => {
@@ -45,7 +48,6 @@ export default function WishlistPage() {
             }
 
             const data = await response.json();
-
             return (data.product ?? data) as Product;
           }),
         );
@@ -74,13 +76,13 @@ export default function WishlistPage() {
   }, [wishlistKey]);
 
   return (
-    <main className="min-h-screen bg-gray-950 px-6 py-10 text-white">
+    <main className="min-h-screen bg-gray-950 px-6 pt-0 pb-10 text-white">
       <div className="mx-auto max-w-7xl">
         <Link
-          href="/products"
+          href={isAdmin ? "/admin" : "/products"}
           className="mb-8 inline-flex text-sm text-gray-400 transition hover:text-white"
         >
-          ← Back to products
+          ← Back
         </Link>
 
         <div className="mb-10">

@@ -208,7 +208,14 @@ export default function Navbar() {
 
   const authLoading = status === "loading";
   const isAdmin = user?.role === "admin";
-  const isAdminMode = isAdmin && pathname.startsWith("/admin");
+
+  const isAdminAccountPage =
+    pathname === "/profile" ||
+    pathname.startsWith("/orders") ||
+    pathname.startsWith("/wishlist");
+
+  const isAdminMode =
+    isAdmin && (pathname.startsWith("/admin") || isAdminAccountPage);
   const wishlistCount = user ? wishlistIds.length : 0;
 
   useEffect(() => {
@@ -606,24 +613,20 @@ export default function Navbar() {
                     >
                       My Profile
                     </Link>
-                    {!isAdminMode && (
-                      <>
-                        <Link
-                          href="/orders"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
-                        >
-                          My Orders
-                        </Link>
-                        <Link
-                          href="/wishlist"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
-                        >
-                          Saved Wishlist ({wishlistCount})
-                        </Link>
-                      </>
-                    )}
+                    <Link
+                      href="/orders"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
+                    >
+                      My Orders
+                    </Link>
+                    <Link
+                      href="/wishlist"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
+                    >
+                      Saved Wishlist ({wishlistCount})
+                    </Link>
                   </div>
 
                   <div className="border-t border-[#C5A880]/15 px-3 pt-2 pb-1">

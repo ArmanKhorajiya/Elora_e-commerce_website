@@ -152,7 +152,7 @@ export default function ProfilePage() {
   if (!profile) return null;
 
   return (
-    <main className="min-h-screen bg-gray-950 px-4 py-10 text-white sm:px-6">
+    <main className="min-h-screen bg-gray-950 px-4 pt-0 pb-10 text-white sm:px-6">
       <div className="mx-auto max-w-3xl">
         <Link
           href={profile.role === "admin" ? "/admin" : "/products"}

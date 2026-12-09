@@ -1,0 +1,95 @@
+/* ELORA — Shared Admin Theme */
+
+.admin-theme main.min-h-screen.bg-black {
+  background-color: #0a1124 !important;
+  color: #fbf9f4 !important;
+}
+
+/* Main cards, panels and form surfaces */
+.admin-theme main.min-h-screen.bg-black :is(.bg-gray-950, .bg-gray-900) {
+  background-color: #101a30 !important;
+}
+
+/* Secondary surfaces and buttons */
+.admin-theme main.min-h-screen.bg-black :is(.bg-gray-800, .bg-gray-700) {
+  background-color: #17243d !important;
+}
+
+/* Borders */
+.admin-theme
+  main.min-h-screen.bg-black
+  :is(.border-gray-800, .border-gray-700, .border-gray-600) {
+  border-color: rgb(197 168 128 / 25%) !important;
+}
+
+/* Text */
+.admin-theme main.min-h-screen.bg-black .text-white {
+  color: #fbf9f4 !important;
+}
+
+.admin-theme
+  main.min-h-screen.bg-black
+  :is(.text-gray-300, .text-gray-400, .text-gray-500) {
+  color: rgb(251 249 244 / 65%) !important;
+}
+
+/* Replace blue and indigo accents with champagne gold */
+.admin-theme main.min-h-screen.bg-black :is(.text-blue-400, .text-indigo-400) {
+  color: #c5a880 !important;
+}
+
+.admin-theme main.min-h-screen.bg-black :is(.bg-indigo-600, .bg-blue-600) {
+  background-color: #c5a880 !important;
+  color: #0a1124 !important;
+}
+
+.admin-theme
+  main.min-h-screen.bg-black
+  :is(.border-indigo-500, .border-blue-500) {
+  border-color: #c5a880 !important;
+}
+
+/* Hover states */
+.admin-theme main.min-h-screen.bg-black .hover\:bg-indigo-700:hover {
+  background-color: #b69a70 !important;
+  color: #0a1124 !important;
+}
+
+.admin-theme main.min-h-screen.bg-black .hover\:bg-gray-800:hover {
+  background-color: #17243d !important;
+}
+
+.admin-theme main.min-h-screen.bg-black .hover\:bg-gray-700:hover {
+  background-color: #263550 !important;
+}
+
+.admin-theme main.min-h-screen.bg-black .hover\:border-gray-500:hover {
+  border-color: #c5a880 !important;
+}
+
+/* Input focus */
+.admin-theme
+  main.min-h-screen.bg-black
+  :is(
+    .focus\:border-blue-500:focus,
+    .focus\:border-indigo-500:focus,
+    .focus\:border-white:focus
+  ) {
+  border-color: #c5a880 !important;
+}
+
+/* Table headers */
+.admin-theme main.min-h-screen.bg-black thead {
+  background-color: #17243d !important;
+  color: #c5a880 !important;
+}
+
+/* Table separators */
+.admin-theme
+  main.min-h-screen.bg-black
+  :is(.divide-gray-800, .divide-gray-700)
+  > :not(:last-child) {
+  border-color: rgb(197 168 128 / 15%) !important;
+}
+
+/* Preserve semantic error and success colours. */
