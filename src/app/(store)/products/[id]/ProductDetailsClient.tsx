@@ -48,8 +48,8 @@ export default function ProductDetailsClient({
 
   const isAdmin = status === "authenticated" && session?.user?.role === "admin";
 
-  const canShop =
-    status === "unauthenticated" || (status === "authenticated" && !isAdmin);
+  // Both customers and administrators can shop.
+  const canShop = status !== "loading";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -341,7 +341,7 @@ export default function ProductDetailsClient({
               )}
             </div>
 
-            {/* Shopping controls are only available to customers */}
+            {/* Shopping controls for customers and administrators */}
             {canShop && (
               <>
                 {productVariants.length > 0 && (
@@ -437,16 +437,10 @@ export default function ProductDetailsClient({
             )}
 
             {isAdmin && (
-              <div className="mt-8 rounded-xl border border-gray-700 bg-gray-800 p-4">
-                <p className="font-medium text-white">Admin product preview</p>
-                <p className="mt-1 text-sm text-gray-400">
-                  Shopping and checkout are not available for administrator
-                  accounts.
-                </p>
-
+              <div className="mt-8">
                 <Link
                   href="/admin/products"
-                  className="mt-4 inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+                  className="inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
                 >
                   Manage Products
                 </Link>

@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 
 import type { Product } from "@/types/product";
 import { useWishlist } from "@/content/WishlistContext";
+import { useCart } from "@/content/CartContext";
 
 type ProductCardProps = {
   product: Product;
@@ -12,10 +14,17 @@ type ProductCardProps = {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [selectedVariant, setSelectedVariant] = useState("");
+  const [addedToCart, setAddedToCart] = useState(false);
+  const [variantError, setVariantError] = useState("");
 
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const { addToCart } = useCart();
+  const { data: session } = useSession();
 
+  const isAdmin = session?.user?.role === "admin";
   const wishlisted = isWishlisted(product._id);
+  const productVariants = product.variants?.filter(Boolean) || [];
 
   const hasDiscount =
     product.compareAtPrice !== undefined &&
@@ -34,6 +43,19 @@ export default function ProductCard({ product }: ProductCardProps) {
         maximumFractionDigits: 0,
       }).format(product.compareAtPrice)
     : null;
+
+  function handleAddToCart() {
+    if (product.stock < 1) return;
+
+    if (productVariants.length > 0 && !selectedVariant) {
+      setVariantError("Please select a variant first.");
+      return;
+    }
+
+    setVariantError("");
+    addToCart(product, 1, selectedVariant);
+    setAddedToCart(true);
+  }
 
   return (
     <article className="group overflow-hidden rounded-2xl border border-gray-700 bg-gray-900 transition hover:-translate-y-1 hover:border-gray-500 hover:shadow-xl">
@@ -110,6 +132,69 @@ export default function ProductCard({ product }: ProductCardProps) {
           <span className="text-xs text-gray-500">SKU: {product.sku}</span>
         </div>
       </Link>
+
+      {isAdmin && (
+        <div className="space-y-3 border-t border-gray-800 bg-gray-950 p-5">
+          {productVariants.length > 0 && (
+            <div>
+              <label
+                htmlFor={`variant-${product._id}`}
+                className="mb-2 block text-xs font-medium text-gray-400"
+              >
+                Select Variant
+              </label>
+
+              <select
+                id={`variant-${product._id}`}
+                value={selectedVariant}
+                onChange={(event) => {
+                  setSelectedVariant(event.target.value);
+                  setVariantError("");
+                  setAddedToCart(false);
+                }}
+                className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              >
+                <option value="">Choose a variant</option>
+                {productVariants.map((variant) => (
+                  <option key={variant} value={variant}>
+                    {variant}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {variantError && (
+            <p role="alert" className="text-xs text-red-400">
+              {variantError}
+            </p>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={product.stock < 1}
+              className="rounded-lg bg-indigo-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {product.stock < 1 ? "Out of Stock" : "Add to Cart"}
+            </button>
+
+            <Link
+              href={`/admin/products/${product._id}/edit`}
+              className="rounded-lg border border-gray-600 px-3 py-2.5 text-center text-xs font-semibold text-gray-200 transition hover:border-indigo-400 hover:text-indigo-400"
+            >
+              Manage Product
+            </Link>
+          </div>
+
+          {addedToCart && (
+            <p className="text-xs font-medium text-green-400">
+              ✓ Added to cart
+            </p>
+          )}
+        </div>
+      )}
     </article>
   );
 }

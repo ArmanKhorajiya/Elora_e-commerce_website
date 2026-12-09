@@ -24,8 +24,10 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: 10,
@@ -40,14 +42,17 @@ export default function AdminUsersPage() {
 
       const params = new URLSearchParams({
         page: String(page),
-        limit: "10",
+        limit: String(limit),
       });
 
-      if (search.trim()) params.set("search", search.trim());
+      if (search.trim()) {
+        params.set("search", search.trim());
+      }
 
       const response = await fetch(`/api/admin/users?${params}`, {
         cache: "no-store",
       });
+
       const data = await response.json();
 
       if (!response.ok) {
@@ -62,7 +67,7 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, limit, search]);
 
   useEffect(() => {
     fetchUsers();
@@ -84,40 +89,94 @@ export default function AdminUsersPage() {
           <p className="mb-3 text-[10px] font-semibold tracking-[0.3em] text-[#C5A880] uppercase">
             ELORA · Administration
           </p>
+
           <h1 className="text-2xl font-semibold sm:text-3xl">
             User Management
           </h1>
+
           <p className="mt-2 text-sm text-[#FBF9F4]/60">
             View and search registered user accounts.
           </p>
+
           <div className="mt-5 h-px w-20 bg-[#C5A880]/70" />
         </header>
 
         <section className={`${cardClass} mb-6 p-5`}>
-          <p className="text-xs text-[#FBF9F4]/55">Total Registered Users</p>
-          <p className="mt-3 text-3xl font-semibold text-[#C5A880]">
-            {pagination.totalUsers}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs text-[#FBF9F4]/55">
+                Total Registered Users
+              </p>
+
+              <p className="mt-2 text-3xl font-semibold text-[#C5A880]">
+                {pagination.totalUsers}
+              </p>
+            </div>
+
+            <p className="text-sm text-[#FBF9F4]/50">
+              Showing {users.length} of {pagination.totalUsers} users
+            </p>
+          </div>
         </section>
 
         <section className={`${cardClass} mb-6 p-5`}>
-          <label
-            htmlFor="user-search"
-            className="mb-3 block text-sm font-medium text-[#FBF9F4]/80"
-          >
-            Search Users
-          </label>
-          <input
-            id="user-search"
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Search by name or email..."
-            className="w-full rounded-lg border border-[#C5A880]/25 bg-[#0A1124] px-4 py-3 text-sm text-[#FBF9F4] outline-none placeholder:text-[#FBF9F4]/30 focus:border-[#C5A880] sm:max-w-xl"
-          />
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="w-full lg:max-w-xl">
+              <label
+                htmlFor="user-search"
+                className="mb-2 block text-sm font-medium text-[#FBF9F4]/80"
+              >
+                Search Users
+              </label>
+
+              <input
+                id="user-search"
+                type="search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search by name or email..."
+                className="w-full rounded-lg border border-[#C5A880]/25 bg-[#0A1124] px-4 py-3 text-sm text-[#FBF9F4] outline-none placeholder:text-[#FBF9F4]/30 focus:border-[#C5A880]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label
+                  htmlFor="user-page-size"
+                  className="mb-2 block text-xs text-[#FBF9F4]/55"
+                >
+                  Users per page
+                </label>
+
+                <select
+                  id="user-page-size"
+                  value={limit}
+                  onChange={(event) => {
+                    setLimit(Number(event.target.value));
+                    setPage(1);
+                  }}
+                  className="rounded-lg border border-[#C5A880]/25 bg-[#0A1124] px-3 py-3 text-sm text-[#FBF9F4] outline-none focus:border-[#C5A880]"
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={fetchUsers}
+                disabled={loading}
+                className="rounded-lg border border-[#C5A880]/50 px-4 py-3 text-sm font-semibold text-[#C5A880] transition hover:bg-[#C5A880] hover:text-[#0A1124] disabled:opacity-50"
+              >
+                {loading ? "Loading..." : "Refresh"}
+              </button>
+            </div>
+          </div>
         </section>
 
         {error && (
@@ -127,21 +186,11 @@ export default function AdminUsersPage() {
         )}
 
         <section className="overflow-hidden rounded-xl border border-[#C5A880]/20 bg-[#101A30]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C5A880]/15 p-5">
-            <div>
-              <h2 className="font-semibold">Registered Users</h2>
-              <p className="mt-1 text-xs text-[#FBF9F4]/45">
-                Newest accounts appear first.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={fetchUsers}
-              disabled={loading}
-              className="rounded-sm border border-[#C5A880]/50 px-4 py-2 text-xs font-semibold text-[#C5A880] transition hover:bg-[#C5A880] hover:text-[#0A1124] disabled:opacity-50"
-            >
-              {loading ? "Loading..." : "Refresh"}
-            </button>
+          <div className="border-b border-[#C5A880]/15 p-5">
+            <h2 className="font-semibold">Registered Users</h2>
+            <p className="mt-1 text-xs text-[#FBF9F4]/45">
+              Newest accounts appear first.
+            </p>
           </div>
 
           {loading ? (
@@ -163,6 +212,7 @@ export default function AdminUsersPage() {
                     <th className="px-5 py-4 text-xs">ACCOUNT TYPE</th>
                   </tr>
                 </thead>
+
                 <tbody className="divide-y divide-[#C5A880]/10">
                   {users.map((user) => (
                     <tr key={user.id} className="hover:bg-[#17243D]/60">
@@ -172,12 +222,15 @@ export default function AdminUsersPage() {
                           ID: {user.id.slice(-8)}
                         </p>
                       </td>
+
                       <td className="px-5 py-5 text-[#FBF9F4]/65">
                         {user.email}
                       </td>
+
                       <td className="whitespace-nowrap px-5 py-5 text-[#FBF9F4]/60">
                         {formatDate(user.createdAt)}
                       </td>
+
                       <td className="px-5 py-5">
                         <span className="rounded-full border border-[#C5A880]/20 bg-[#C5A880]/10 px-3 py-1 text-xs text-[#C5A880]">
                           User
@@ -191,7 +244,7 @@ export default function AdminUsersPage() {
           )}
         </section>
 
-        {!loading && pagination.totalPages > 1 && (
+        {!loading && pagination.totalPages > 0 && (
           <div
             className={`${cardClass} mt-6 flex flex-col items-center justify-between gap-4 p-4 sm:flex-row`}
           >
@@ -199,15 +252,36 @@ export default function AdminUsersPage() {
               Page {pagination.page} of {pagination.totalPages} ·{" "}
               {pagination.totalUsers} users
             </p>
-            <div className="flex items-center gap-3">
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1}
-                className="rounded-sm border border-[#C5A880]/30 px-4 py-2 text-xs text-[#C5A880] disabled:opacity-30"
+                className="rounded-sm border border-[#C5A880]/30 px-4 py-2 text-xs text-[#C5A880] transition hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-30"
               >
                 Previous
               </button>
+
+              {Array.from(
+                { length: pagination.totalPages },
+                (_, index) => index + 1,
+              ).map((pageNumber) => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  onClick={() => setPage(pageNumber)}
+                  aria-current={page === pageNumber ? "page" : undefined}
+                  className={`rounded-sm border px-3 py-2 text-xs transition ${
+                    page === pageNumber
+                      ? "border-[#C5A880] bg-[#C5A880] text-[#0A1124]"
+                      : "border-[#C5A880]/30 text-[#C5A880] hover:bg-[#C5A880]/10"
+                  }`}
+                >
+                  {pageNumber}
+                </button>
+              ))}
+
               <button
                 type="button"
                 onClick={() =>
@@ -216,7 +290,7 @@ export default function AdminUsersPage() {
                   )
                 }
                 disabled={page >= pagination.totalPages}
-                className="rounded-sm border border-[#C5A880]/30 px-4 py-2 text-xs text-[#C5A880] disabled:opacity-30"
+                className="rounded-sm border border-[#C5A880]/30 px-4 py-2 text-xs text-[#C5A880] transition hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-30"
               >
                 Next
               </button>
