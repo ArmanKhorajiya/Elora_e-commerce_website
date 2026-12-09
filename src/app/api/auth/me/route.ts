@@ -1,23 +1,36 @@
-import { connection } from "next/server";
-import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { connection, NextResponse, type NextRequest } from "next/server";
 
+import { auth } from "@/lib/auth";
 import connectDB from "@/lib/mongodb";
 import { authenticateApiRequest } from "@/lib/auth/api-auth";
 import User from "@/models/User";
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   await connection();
 
-  const auth = await authenticateApiRequest(request);
-
-  if (auth.response) {
-    return auth.response;
-  }
-
   try {
+    const session = await auth();
+    const userId = session?.user?.id;
+
+    if (!userId) {
+      return NextResponse.json(
+        { message: "Authentication required" },
+        { status: 401 },
+      );
+    }
+
+    if (!mongoose.isValidObjectId(userId)) {
+      return NextResponse.json(
+        { message: "Invalid or expired session" },
+        { status: 401 },
+      );
+    }
+
     await connectDB();
 
-    const user = await User.findById(auth.user.id)
+    // One database lookup is sufficient for this endpoint.
+    const user = await User.findById(userId)
       .select("name email role createdAt")
       .lean();
 
@@ -50,10 +63,10 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   await connection();
 
-  const auth = await authenticateApiRequest(request);
+  const authResult = await authenticateApiRequest(request);
 
-  if (auth.response) {
-    return auth.response;
+  if (authResult.response) {
+    return authResult.response;
   }
 
   try {
@@ -79,7 +92,7 @@ export async function PUT(request: NextRequest) {
     await connectDB();
 
     const user = await User.findByIdAndUpdate(
-      auth.user.id,
+      authResult.user.id,
       { $set: { name: trimmedName } },
       { new: true, runValidators: true },
     ).select("name email role createdAt");

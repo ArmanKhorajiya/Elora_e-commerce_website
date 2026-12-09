@@ -27,6 +27,8 @@ export default function AdminUsersPage() {
   const [limit, setLimit] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [deletingId, setDeletingId] = useState("");
 
   const [pagination, setPagination] = useState<Pagination>({
     page: 1,
@@ -73,6 +75,42 @@ export default function AdminUsersPage() {
     fetchUsers();
   }, [fetchUsers]);
 
+  async function handleDeleteUser(user: UserRecord) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete the account of ${user.name} (${user.email})?\n\nThis action cannot be undone. Their historical orders will be retained.`,
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(user.id);
+      setError("");
+      setMessage("");
+
+      const response = await fetch(`/api/admin/users/${user.id}`, {
+        method: "DELETE",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to delete user");
+      }
+
+      setMessage(`The account for ${user.name} was deleted successfully.`);
+
+      if (users.length === 1 && page > 1) {
+        setPage((current) => current - 1);
+      } else {
+        await fetchUsers();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete user");
+    } finally {
+      setDeletingId("");
+    }
+  }
+
   function formatDate(date: string) {
     return new Intl.DateTimeFormat("en-IN", {
       day: "numeric",
@@ -95,7 +133,7 @@ export default function AdminUsersPage() {
           </h1>
 
           <p className="mt-2 text-sm text-[#FBF9F4]/60">
-            View and search registered user accounts.
+            View, search, and manage registered user accounts.
           </p>
 
           <div className="mt-5 h-px w-20 bg-[#C5A880]/70" />
@@ -170,7 +208,7 @@ export default function AdminUsersPage() {
               <button
                 type="button"
                 onClick={fetchUsers}
-                disabled={loading}
+                disabled={loading || deletingId !== ""}
                 className="rounded-lg border border-[#C5A880]/50 px-4 py-3 text-sm font-semibold text-[#C5A880] transition hover:bg-[#C5A880] hover:text-[#0A1124] disabled:opacity-50"
               >
                 {loading ? "Loading..." : "Refresh"}
@@ -182,6 +220,12 @@ export default function AdminUsersPage() {
         {error && (
           <div className="mb-6 rounded-xl border border-rose-400/25 bg-rose-400/10 p-4 text-sm text-rose-300">
             {error}
+          </div>
+        )}
+
+        {message && (
+          <div className="mb-6 rounded-xl border border-emerald-400/25 bg-emerald-400/10 p-4 text-sm text-emerald-300">
+            {message}
           </div>
         )}
 
@@ -203,13 +247,14 @@ export default function AdminUsersPage() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-175 text-left text-sm">
+              <table className="w-full min-w-225 text-left text-sm">
                 <thead className="border-b border-[#C5A880]/15 bg-[#17243D] text-[#C5A880]">
                   <tr>
                     <th className="px-5 py-4 text-xs">USER</th>
                     <th className="px-5 py-4 text-xs">EMAIL ADDRESS</th>
                     <th className="px-5 py-4 text-xs">REGISTERED ON</th>
                     <th className="px-5 py-4 text-xs">ACCOUNT TYPE</th>
+                    <th className="px-5 py-4 text-xs">ACTION</th>
                   </tr>
                 </thead>
 
@@ -235,6 +280,19 @@ export default function AdminUsersPage() {
                         <span className="rounded-full border border-[#C5A880]/20 bg-[#C5A880]/10 px-3 py-1 text-xs text-[#C5A880]">
                           User
                         </span>
+                      </td>
+
+                      <td className="px-5 py-5">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteUser(user)}
+                          disabled={deletingId !== ""}
+                          className="rounded-lg border border-rose-400/35 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-400 hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {deletingId === user.id
+                            ? "Deleting..."
+                            : "Delete User"}
+                        </button>
                       </td>
                     </tr>
                   ))}

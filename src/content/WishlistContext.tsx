@@ -1,56 +1,24 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 import { useWishlistStore } from "@/lib/stores/wishlist.store";
 
-type AuthUser = {
-  id?: string;
-  _id?: string;
-};
-
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const { data: session, status } = useSession();
+
+  const userId = session?.user?.id ?? null;
 
   useEffect(() => {
-    let cancelled = false;
+    // Wait until Auth.js has identified the current account.
+    if (status === "loading") return;
 
-    async function loadAccountWishlist() {
-      try {
-        const response = await fetch("/api/auth/me", {
-          method: "GET",
-          credentials: "include",
-          cache: "no-store",
-        });
-
-        let userId: string | null = null;
-
-        if (response.ok) {
-          const data = await response.json();
-          const user: AuthUser = data.user ?? data;
-
-          userId = user.id ?? user._id ?? null;
-        }
-
-        if (cancelled) return;
-
-        useWishlistStore.getState().setOwner(userId);
-      } catch (error) {
-        console.error("Failed to identify wishlist account:", error);
-
-        if (!cancelled) {
-          useWishlistStore.getState().setOwner(null);
-        }
-      }
-    }
-
-    loadAccountWishlist();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname]);
+    // Load the correct guest or account-specific wishlist.
+    useWishlistStore
+      .getState()
+      .setOwner(status === "authenticated" ? userId : null);
+  }, [status, userId]);
 
   return <>{children}</>;
 }

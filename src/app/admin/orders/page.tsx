@@ -109,8 +109,7 @@ export default function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
     const status = searchParams.get("status");
 
-    if (!status) return "pending";
-    if (status === "all") return "all";
+    if (!status || status === "all") return "all";
 
     const validStatuses = [
       "pending",
@@ -128,8 +127,9 @@ export default function AdminOrdersPage() {
 
     return requestedStatuses.every((item) => validStatuses.includes(item))
       ? (status as StatusFilter)
-      : "pending";
+      : "all";
   });
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -185,6 +185,7 @@ export default function AdminOrdersPage() {
           totalPages: 0,
         },
       );
+
       if (
         data.pagination?.totalPages > 0 &&
         page > data.pagination.totalPages
@@ -216,7 +217,12 @@ export default function AdminOrdersPage() {
 
     let reason = "";
 
-    if (STATUSES_REQUIRING_REASON.includes(newStatus)) {
+    const adminReasonRequired =
+      STATUSES_REQUIRING_REASON.includes(newStatus) &&
+      newStatus !== "cancelled" &&
+      newStatus !== "rejected";
+
+    if (adminReasonRequired) {
       const enteredReason = window.prompt(
         `Enter the reason for ${label} (3–500 characters):`,
       );
@@ -543,7 +549,9 @@ export default function AdminOrdersPage() {
                               .map((status) => (
                                 <option key={status} value={status}>
                                   {statusLabels[status]}
-                                  {STATUSES_REQUIRING_REASON.includes(status)
+                                  {STATUSES_REQUIRING_REASON.includes(status) &&
+                                  status !== "cancelled" &&
+                                  status !== "rejected"
                                     ? " (Reason required)"
                                     : ""}
                                 </option>

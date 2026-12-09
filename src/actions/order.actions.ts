@@ -198,7 +198,12 @@ export async function updateAdminOrderStatusAction(
 
     const reason = typeof input.reason === "string" ? input.reason.trim() : "";
 
-    if (STATUSES_REQUIRING_REASON.includes(input.status)) {
+    const adminReasonRequired =
+      STATUSES_REQUIRING_REASON.includes(input.status) &&
+      input.status !== "cancelled" &&
+      input.status !== "rejected";
+
+    if (adminReasonRequired) {
       if (reason.length < 3 || reason.length > 500) {
         return {
           success: false,
