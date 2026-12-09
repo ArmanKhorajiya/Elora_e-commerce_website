@@ -10,6 +10,7 @@ interface Profile {
   email: string;
   role: "user" | "admin";
   createdAt: string;
+  hasPassword: boolean;
 }
 
 export default function ProfilePage() {
@@ -22,6 +23,12 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -86,12 +93,13 @@ export default function ProfilePage() {
         throw new Error(data.message || "Unable to update your profile.");
       }
 
-      setProfile(data.user);
+      setProfile((previous) =>
+        previous ? { ...previous, ...data.user } : data.user,
+      );
       setName(data.user.name);
       setEditing(false);
       setMessage("Your profile has been updated successfully.");
 
-      // Refresh the authenticated session so the Navbar can use the new name.
       await update({ name: data.user.name });
     } catch (err) {
       setError(
@@ -99,6 +107,56 @@ export default function ProfilePage() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleChangePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setError("");
+    setMessage("");
+
+    if (newPassword.length < 8) {
+      setError("New password must contain at least 8 characters.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError("New password and confirm password do not match.");
+      return;
+    }
+
+    try {
+      setPasswordSaving(true);
+
+      const response = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to change your password.");
+      }
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setShowChangePassword(false);
+      setMessage("Your password has been changed successfully.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to change your password.",
+      );
+    } finally {
+      setPasswordSaving(false);
     }
   }
 
@@ -297,6 +355,130 @@ export default function ProfilePage() {
               </div>
             )}
           </div>
+
+          {profile.hasPassword && (
+            <div className="border-t border-gray-800 p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-semibold">Password & Security</h3>
+                  <p className="mt-1 text-sm text-gray-400">
+                    Update the password used to sign in to your account.
+                  </p>
+                </div>
+
+                {!showChangePassword && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError("");
+                      setMessage("");
+                      setShowChangePassword(true);
+                    }}
+                    className="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium text-gray-200 transition hover:border-gray-500 hover:bg-gray-800"
+                  >
+                    Change Password
+                  </button>
+                )}
+              </div>
+
+              {showChangePassword && (
+                <form
+                  onSubmit={handleChangePassword}
+                  className="mt-6 space-y-5"
+                >
+                  <div>
+                    <label
+                      htmlFor="current-password"
+                      className="mb-2 block text-sm font-medium text-gray-300"
+                    >
+                      Current Password
+                    </label>
+                    <input
+                      id="current-password"
+                      type="password"
+                      value={currentPassword}
+                      onChange={(event) =>
+                        setCurrentPassword(event.target.value)
+                      }
+                      required
+                      autoComplete="current-password"
+                      className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="new-password"
+                      className="mb-2 block text-sm font-medium text-gray-300"
+                    >
+                      New Password
+                    </label>
+                    <input
+                      id="new-password"
+                      type="password"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      minLength={8}
+                      maxLength={72}
+                      required
+                      autoComplete="new-password"
+                      className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-indigo-500"
+                    />
+                    <p className="mt-2 text-xs text-gray-500">
+                      Use at least 8 characters.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="confirm-new-password"
+                      className="mb-2 block text-sm font-medium text-gray-300"
+                    >
+                      Confirm New Password
+                    </label>
+                    <input
+                      id="confirm-new-password"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(event) =>
+                        setConfirmPassword(event.target.value)
+                      }
+                      minLength={8}
+                      maxLength={72}
+                      required
+                      autoComplete="new-password"
+                      className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="submit"
+                      disabled={passwordSaving}
+                      className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {passwordSaving ? "Changing..." : "Update Password"}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={passwordSaving}
+                      onClick={() => {
+                        setCurrentPassword("");
+                        setNewPassword("");
+                        setConfirmPassword("");
+                        setShowChangePassword(false);
+                        setError("");
+                      }}
+                      className="rounded-lg border border-gray-700 px-5 py-2.5 text-sm font-semibold text-gray-300 transition hover:bg-gray-800"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </main>

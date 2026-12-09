@@ -29,9 +29,10 @@ export async function GET() {
 
     await connectDB();
 
-    // One database lookup is sufficient for this endpoint.
+    // Fetch profile details and password existence.
+    // Never expose the actual password hash to the frontend.
     const user = await User.findById(userId)
-      .select("name email role createdAt")
+      .select("name email role createdAt +password")
       .lean();
 
     if (!user) {
@@ -46,6 +47,7 @@ export async function GET() {
           email: user.email,
           role: user.role,
           createdAt: user.createdAt,
+          hasPassword: Boolean(user.password),
         },
       },
       { status: 200 },
