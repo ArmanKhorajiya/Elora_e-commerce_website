@@ -305,8 +305,7 @@ function ProductReviewPanel({
           </p>
 
           <p className="mt-2 text-xs text-zinc-500">
-            Submitted on{" "}
-            {new Date(existingReview.createdAt).toLocaleDateString("en-IN")}
+            Submitted on {formatISTDate(existingReview.createdAt)}
           </p>
 
           <div className="mt-4 flex flex-wrap gap-3">
@@ -668,7 +667,7 @@ export default function OrderDetailsPage() {
             <div>
               <p className="text-sm text-zinc-400">Order Date</p>
               <p className="mt-1 font-medium">
-                {new Date(order.createdAt).toLocaleString("en-IN")}
+                {formatISTDateTime(order.createdAt)}
               </p>
             </div>
 
@@ -825,7 +824,7 @@ export default function OrderDetailsPage() {
                     </div>
 
                     <p className="mt-1 text-xs text-zinc-500">
-                      {new Date(entry.changedAt).toLocaleString("en-IN")}
+                      {formatISTDateTime(entry.changedAt)}
                     </p>
 
                     {entry.note && (

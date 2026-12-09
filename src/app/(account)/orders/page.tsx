@@ -526,12 +526,7 @@ export default function OrdersPage() {
                       </p>
 
                       <p className="mt-2 text-sm text-zinc-400">
-                        Placed on{" "}
-                        {new Date(order.createdAt).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        Placed on {formatISTDate(order.createdAt)}
                       </p>
 
                       <p className="mt-1 text-sm text-zinc-400">
@@ -648,9 +643,7 @@ export default function OrdersPage() {
 
                                   <p className="mt-2 text-xs text-zinc-500">
                                     Submitted on{" "}
-                                    {new Date(
-                                      existingReview.createdAt,
-                                    ).toLocaleDateString("en-IN")}
+                                    {formatISTDate(existingReview.createdAt)}
                                   </p>
                                 </div>
                               ) : (
@@ -741,9 +734,7 @@ export default function OrdersPage() {
                               </div>
 
                               <p className="mt-1 text-xs text-zinc-500">
-                                {new Date(entry.changedAt).toLocaleString(
-                                  "en-IN",
-                                )}
+                                {formatISTDateTime(entry.changedAt)}
                               </p>
 
                               {entry.note && (
@@ -763,7 +754,7 @@ export default function OrdersPage() {
 
                     {deliveredDate && (
                       <p className="mt-4 text-sm text-green-400">
-                        Delivered on {deliveredDate.toLocaleDateString("en-IN")}
+                        Delivered on {formatISTDate(deliveredDate)}
                       </p>
                     )}
                   </div>

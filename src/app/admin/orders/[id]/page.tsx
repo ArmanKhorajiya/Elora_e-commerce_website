@@ -176,7 +176,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps) {
             <div>
               <p className="text-sm text-gray-400">Order Date</p>
               <p className="mt-1 font-medium">
-                {new Date(order.createdAt).toLocaleString("en-IN")}
+                {formatISTDateTime(order.createdAt)}
               </p>
             </div>
 
@@ -321,7 +321,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps) {
                     </div>
 
                     <p className="mt-1 text-xs text-gray-500">
-                      {new Date(entry.changedAt).toLocaleString("en-IN")}
+                      {formatISTDateTime(entry.changedAt)}
                     </p>
 
                     {entry.note && (

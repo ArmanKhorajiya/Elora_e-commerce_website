@@ -278,11 +278,7 @@ export default function AdminOrdersPage() {
   }
 
   function formatDate(date: string) {
-    return new Date(date).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+    return formatISTDate(date);
   }
 
   function openOrderDetails(orderId: string) {
