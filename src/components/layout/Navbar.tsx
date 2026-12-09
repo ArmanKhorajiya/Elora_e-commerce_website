@@ -381,364 +381,34 @@ export default function Navbar() {
     "group/icon relative flex h-10 w-10 items-center justify-center rounded-full text-[#FBF9F4]/85 transition-all duration-300 hover:bg-[#C5A880]/15 hover:text-[#C5A880] active:scale-95 focus:outline-none focus:ring-1 focus:ring-[#C5A880]/40";
 
   return (
-    <header
-      className={`sticky top-0 z-50 border-b transition-all duration-300 backdrop-blur-md ${
-        scrolled
-          ? "border-[#C5A880]/30 bg-[#0A1124]/98 shadow-[0_10px_34px_rgba(0,0,0,0.42)]"
-          : "border-[#C5A880]/20 bg-[#0A1124]/92 shadow-[0_6px_28px_rgba(0,0,0,0.25)]"
-      }`}
-    >
-      {/* Single-Row Flagship Bar */}
-      <div
-        className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-all duration-300 sm:px-6 lg:px-12 ${
-          scrolled ? "h-19 sm:h-20" : "h-20 sm:h-22"
+    <>
+      <header
+        className={`sticky top-0 z-50 border-b transition-all duration-300 backdrop-blur-md ${
+          scrolled
+            ? "border-[#C5A880]/30 bg-[#0A1124]/98 shadow-[0_10px_34px_rgba(0,0,0,0.42)]"
+            : "border-[#C5A880]/20 bg-[#0A1124]/92 shadow-[0_6px_28px_rgba(0,0,0,0.25)]"
         }`}
       >
-        {/* Left: Brand Wordmark */}
-        <Link
-          href={isAdminMode ? "/admin" : "/"}
-          aria-label="ELORA Home"
-          onClick={() => setMobileMenuOpen(false)}
-          className="group flex shrink-0 items-center py-1 focus:outline-none"
-        >
-          <EloraWordmark />
-        </Link>
-
-        {/* Center: Inline Navigation Links (Desktop) */}
-        <nav
-          aria-label="Main navigation"
-          className="hidden items-center gap-7 lg:flex xl:gap-9"
-        >
-          {navLinks.map((link) => {
-            const active = isActive(link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`group relative py-2 text-[11.5px] font-semibold tracking-[0.22em] transition-colors duration-300 uppercase ${
-                  active
-                    ? "text-[#C5A880]"
-                    : "text-[#FBF9F4]/80 hover:text-[#C5A880]"
-                }`}
-              >
-                {link.label}
-                <span
-                  className={`absolute bottom-0 left-0 right-0 h-0.5 origin-center bg-[#C5A880] transition-transform duration-300 ease-out ${
-                    active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
-                  }`}
-                />
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Admin shortcut to storefront */}
-        {/* Role-aware side switch */}
-        {isAdmin && (
-          <Link
-            href={isAdminMode ? "/" : "/admin"}
-            className="hidden shrink-0 items-center rounded-sm border border-[#C5A880]/55 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] sm:inline-flex"
-          >
-            {isAdminMode ? "Go to User Side" : "Go to Admin Side"}
-          </Link>
-        )}
-
-        {/* Right: Expandable Search + Actions + Auth */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {!isAdminMode && (
-            <div
-              ref={desktopSearchContainerRef}
-              className="relative hidden items-center md:flex"
-            >
-              <div
-                className={`flex items-center overflow-hidden rounded-full border transition-all duration-300 ${
-                  searchOpen
-                    ? "mr-1 w-64 border-[#C5A880]/55 bg-[#111B33] px-3.5 py-2 opacity-100"
-                    : "w-0 border-transparent bg-transparent px-0 py-0 opacity-0"
-                }`}
-              >
-                <form
-                  onSubmit={handleSearch}
-                  className="flex w-full items-center gap-1.5"
-                >
-                  <input
-                    ref={desktopSearchInputRef}
-                    type="search"
-                    value={searchInput}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                    placeholder="Search ELORA... (/)"
-                    aria-label="Search products"
-                    className="w-full min-w-0 bg-transparent text-xs text-[#FBF9F4] placeholder:text-[#FBF9F4]/40 focus:outline-none"
-                  />
-                  {searchInput && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchInput("");
-                        desktopSearchInputRef.current?.focus();
-                      }}
-                      aria-label="Clear search query"
-                      className="shrink-0 text-[#FBF9F4]/50 transition-colors hover:text-[#C5A880]"
-                    >
-                      <ClearIcon />
-                    </button>
-                  )}
-                </form>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAccountMenuOpen(false);
-                  setSearchOpen((prev) => !prev);
-                }}
-                aria-label="Toggle search bar"
-                aria-expanded={searchOpen}
-                title="Search (Press /)"
-                className={`${iconLinkClass} ${
-                  searchOpen ? "bg-[#C5A880]/15 text-[#C5A880]" : ""
-                }`}
-              >
-                <SearchIcon />
-              </button>
-
-              {searchOpen && !searchInput.trim() && (
-                <div className="absolute right-0 top-12 w-64 rounded-md border border-[#C5A880]/25 bg-[#0D162B]/98 p-3 shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md">
-                  <p className="mb-2 text-[9.5px] font-semibold tracking-[0.2em] text-[#FBF9F4]/45 uppercase">
-                    Quick Explore
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {QUICK_SEARCH_TAGS.map((tag) => (
-                      <Link
-                        key={tag.href}
-                        href={tag.href}
-                        onClick={() => setSearchOpen(false)}
-                        className="rounded-full border border-[#C5A880]/30 bg-[#111B33] px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#FBF9F4]/85 transition-colors hover:border-[#C5A880] hover:text-[#C5A880]"
-                      >
-                        {tag.label}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {!isAdminMode && (
-            <>
-              <Link
-                href="/wishlist"
-                title="Wishlist"
-                aria-label={`Wishlist, ${wishlistCount} items`}
-                className={iconLinkClass}
-              >
-                <span className="transition-transform duration-300 group-hover/icon:scale-110">
-                  <HeartIcon />
-                </span>
-                {wishlistCount > 0 && (
-                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C5A880] px-1 text-[9px] font-bold text-[#0A1124] transition-transform duration-300 group-hover/icon:scale-110">
-                    {wishlistCount}
-                  </span>
-                )}
-              </Link>
-
-              <Link
-                href="/cart"
-                title="Shopping Bag"
-                aria-label={`Shopping bag, ${totalQuantity} items`}
-                className={iconLinkClass}
-              >
-                <span className="transition-transform duration-300 group-hover/icon:scale-110">
-                  <BagIcon />
-                </span>
-                {totalQuantity > 0 && (
-                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C5A880] px-1 text-[9px] font-bold text-[#0A1124] transition-transform duration-300 group-hover/icon:scale-110">
-                    {totalQuantity}
-                  </span>
-                )}
-              </Link>
-            </>
-          )}
-
-          <div className="mx-1.5 hidden h-6 w-px bg-[#C5A880]/20 sm:block" />
-
-          {authLoading ? (
-            <span className="px-2 text-[10px] tracking-[0.18em] text-[#FBF9F4]/50 uppercase">
-              Checking...
-            </span>
-          ) : user ? (
-            <div
-              ref={accountMenuContainerRef}
-              className="relative flex items-center gap-2.5"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchOpen(false);
-                  setAccountMenuOpen((prev) => !prev);
-                }}
-                aria-label="Account menu"
-                aria-expanded={accountMenuOpen}
-                className="flex items-center gap-1.5 rounded-full border border-[#C5A880]/50 bg-[#C5A880]/15 py-1 pl-1 pr-2 text-[#C5A880] transition-all duration-300 hover:border-[#C5A880] hover:bg-[#C5A880]/25 focus:outline-none"
-              >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#C5A880]/20 text-xs font-bold tracking-wider text-[#C5A880]">
-                  {initials}
-                </span>
-                <ChevronDownIcon open={accountMenuOpen} />
-              </button>
-
-              {accountMenuOpen && (
-                <div className="absolute right-0 top-12 w-56 rounded-md border border-[#C5A880]/30 bg-[#0D162B]/98 py-2 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur-md">
-                  <div className="border-b border-[#C5A880]/15 px-4 py-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs font-semibold text-[#FBF9F4]">
-                        {user.name || "ELORA Member"}
-                      </p>
-                      {isAdmin && (
-                        <span className="rounded-sm bg-[#C5A880]/20 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#C5A880] uppercase">
-                          Admin
-                        </span>
-                      )}
-                    </div>
-                    {user.email && (
-                      <p className="mt-0.5 truncate text-[11px] text-[#FBF9F4]/50">
-                        {user.email}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="py-1">
-                    <Link
-                      href="/profile"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
-                    >
-                      My Profile
-                    </Link>
-                    <Link
-                      href="/orders"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
-                    >
-                      My Orders
-                    </Link>
-                    <Link
-                      href="/wishlist"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
-                    >
-                      Saved Wishlist ({wishlistCount})
-                    </Link>
-                  </div>
-
-                  <div className="border-t border-[#C5A880]/15 px-3 pt-2 pb-1">
-                    <button
-                      type="button"
-                      onClick={() => setLogoutConfirmOpen(true)}
-                      disabled={loggingOut}
-                      className="w-full rounded-sm border border-[#C5A880]/45 py-1.5 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {loggingOut ? "Exiting..." : "Logout"}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setLogoutConfirmOpen(true)}
-                disabled={loggingOut}
-                className="hidden rounded-sm border border-[#C5A880]/50 px-3.5 py-2 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-50 md:inline-block"
-              >
-                {loggingOut ? "Exiting..." : "Logout"}
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                title="My Account"
-                aria-label="Login to your account"
-                className={`${iconLinkClass} sm:hidden`}
-              >
-                <UserIcon />
-              </Link>
-
-              <Link
-                href="/login"
-                className="rounded-sm bg-[#C5A880] px-4 py-2 text-[10px] font-bold tracking-[0.2em] text-[#0A1124] uppercase transition-all duration-300 hover:bg-[#FBF9F4]"
-              >
-                Login
-              </Link>
-            </div>
-          )}
-
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileMenuOpen}
-            className={`${iconLinkClass} lg:hidden`}
-          >
-            <MenuIcon open={mobileMenuOpen} />
-          </button>
-        </div>
-      </div>
-
-      {/* Scroll Progress Hairline */}
-      <div aria-hidden="true" className="h-[1.5px] w-full bg-transparent">
+        {/* Single-Row Flagship Bar */}
         <div
-          className="h-full bg-linear-to-r from-[#A88958] via-[#C5A880] to-[#E5CFA8] transition-[width] duration-150 ease-out"
-          style={{ width: `${scrollProgress}%` }}
-        />
-      </div>
+          className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-all duration-300 sm:px-6 lg:px-12 ${
+            scrolled ? "h-19 sm:h-20" : "h-20 sm:h-22"
+          }`}
+        >
+          {/* Left: Brand Wordmark */}
+          <Link
+            href={isAdminMode ? "/admin" : "/"}
+            aria-label="ELORA Home"
+            onClick={() => setMobileMenuOpen(false)}
+            className="group flex shrink-0 items-center py-1 focus:outline-none"
+          >
+            <EloraWordmark />
+          </Link>
 
-      {/* Collapsible Mobile & Tablet Drawer */}
-      <div
-        className={`overflow-hidden border-t border-[#C5A880]/15 bg-[#0D162B] transition-all duration-300 ease-out lg:hidden ${
-          mobileMenuOpen
-            ? "max-h-120 opacity-100"
-            : "max-h-0 border-t-0 opacity-0"
-        }`}
-      >
-        <div className="space-y-4 px-4 py-5 sm:px-6">
-          {!isAdminMode && (
-            <form
-              onSubmit={handleSearch}
-              className="flex items-center rounded-sm border border-[#C5A880]/30 bg-[#0A1124] px-3.5 py-2.5 focus-within:border-[#C5A880]"
-            >
-              <input
-                type="search"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search products..."
-                aria-label="Search products"
-                className="min-w-0 flex-1 bg-transparent text-xs text-[#FBF9F4] placeholder:text-[#FBF9F4]/40 focus:outline-none"
-              />
-              {searchInput && (
-                <button
-                  type="button"
-                  onClick={() => setSearchInput("")}
-                  aria-label="Clear search query"
-                  className="ml-1.5 text-[#FBF9F4]/50 transition-colors hover:text-[#C5A880]"
-                >
-                  <ClearIcon />
-                </button>
-              )}
-              <button
-                type="submit"
-                aria-label="Search"
-                className="ml-2 text-[#C5A880]"
-              >
-                <SearchIcon />
-              </button>
-            </form>
-          )}
-
+          {/* Center: Inline Navigation Links (Desktop) */}
           <nav
-            aria-label="Mobile navigation"
-            className="flex flex-col divide-y divide-[#C5A880]/10"
+            aria-label="Main navigation"
+            className="hidden items-center gap-7 lg:flex xl:gap-9"
           >
             {navLinks.map((link) => {
               const active = isActive(link.href);
@@ -746,50 +416,384 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`py-3 text-xs font-semibold tracking-[0.2em] uppercase transition-colors ${
+                  className={`group relative py-2 text-[11.5px] font-semibold tracking-[0.22em] transition-colors duration-300 uppercase ${
                     active
                       ? "text-[#C5A880]"
                       : "text-[#FBF9F4]/80 hover:text-[#C5A880]"
                   }`}
                 >
                   {link.label}
+                  <span
+                    className={`absolute bottom-0 left-0 right-0 h-0.5 origin-center bg-[#C5A880] transition-transform duration-300 ease-out ${
+                      active
+                        ? "scale-x-100"
+                        : "scale-x-0 group-hover:scale-x-100"
+                    }`}
+                  />
                 </Link>
               );
             })}
           </nav>
 
+          {/* Admin shortcut to storefront */}
+          {/* Role-aware side switch */}
           {isAdmin && (
             <Link
               href={isAdminMode ? "/" : "/admin"}
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-sm border border-[#C5A880]/45 px-4 py-3 text-center text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-colors hover:bg-[#C5A880] hover:text-[#0A1124]"
+              className="hidden shrink-0 items-center rounded-sm border border-[#C5A880]/55 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] sm:inline-flex"
             >
               {isAdminMode ? "Go to User Side" : "Go to Admin Side"}
             </Link>
           )}
 
-          {user && (
-            <div className="flex items-center gap-2.5 pt-1 sm:hidden">
-              <Link
-                href="/profile"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 rounded-sm border border-[#C5A880]/35 py-2.5 text-center text-[10px] font-semibold tracking-[0.2em] text-[#FBF9F4]/90 uppercase transition-colors hover:border-[#C5A880] hover:text-[#C5A880]"
+          {/* Right: Expandable Search + Actions + Auth */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {!isAdminMode && (
+              <div
+                ref={desktopSearchContainerRef}
+                className="relative hidden items-center md:flex"
               >
-                My Profile
-              </Link>
-              <button
-                type="button"
-                onClick={() => setLogoutConfirmOpen(true)}
-                disabled={loggingOut}
-                className="flex-1 rounded-sm border border-[#C5A880]/50 py-2.5 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-colors hover:bg-[#C5A880] hover:text-[#0A1124] disabled:opacity-50"
+                <div
+                  className={`flex items-center overflow-hidden rounded-full border transition-all duration-300 ${
+                    searchOpen
+                      ? "mr-1 w-64 border-[#C5A880]/55 bg-[#111B33] px-3.5 py-2 opacity-100"
+                      : "w-0 border-transparent bg-transparent px-0 py-0 opacity-0"
+                  }`}
+                >
+                  <form
+                    onSubmit={handleSearch}
+                    className="flex w-full items-center gap-1.5"
+                  >
+                    <input
+                      ref={desktopSearchInputRef}
+                      type="search"
+                      value={searchInput}
+                      onChange={(event) => setSearchInput(event.target.value)}
+                      placeholder="Search ELORA... (/)"
+                      aria-label="Search products"
+                      className="w-full min-w-0 bg-transparent text-xs text-[#FBF9F4] placeholder:text-[#FBF9F4]/40 focus:outline-none"
+                    />
+                    {searchInput && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchInput("");
+                          desktopSearchInputRef.current?.focus();
+                        }}
+                        aria-label="Clear search query"
+                        className="shrink-0 text-[#FBF9F4]/50 transition-colors hover:text-[#C5A880]"
+                      >
+                        <ClearIcon />
+                      </button>
+                    )}
+                  </form>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    setSearchOpen((prev) => !prev);
+                  }}
+                  aria-label="Toggle search bar"
+                  aria-expanded={searchOpen}
+                  title="Search (Press /)"
+                  className={`${iconLinkClass} ${
+                    searchOpen ? "bg-[#C5A880]/15 text-[#C5A880]" : ""
+                  }`}
+                >
+                  <SearchIcon />
+                </button>
+
+                {searchOpen && !searchInput.trim() && (
+                  <div className="absolute right-0 top-12 w-64 rounded-md border border-[#C5A880]/25 bg-[#0D162B]/98 p-3 shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md">
+                    <p className="mb-2 text-[9.5px] font-semibold tracking-[0.2em] text-[#FBF9F4]/45 uppercase">
+                      Quick Explore
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_SEARCH_TAGS.map((tag) => (
+                        <Link
+                          key={tag.href}
+                          href={tag.href}
+                          onClick={() => setSearchOpen(false)}
+                          className="rounded-full border border-[#C5A880]/30 bg-[#111B33] px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#FBF9F4]/85 transition-colors hover:border-[#C5A880] hover:text-[#C5A880]"
+                        >
+                          {tag.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!isAdminMode && (
+              <>
+                <Link
+                  href="/wishlist"
+                  title="Wishlist"
+                  aria-label={`Wishlist, ${wishlistCount} items`}
+                  className={iconLinkClass}
+                >
+                  <span className="transition-transform duration-300 group-hover/icon:scale-110">
+                    <HeartIcon />
+                  </span>
+                  {wishlistCount > 0 && (
+                    <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C5A880] px-1 text-[9px] font-bold text-[#0A1124] transition-transform duration-300 group-hover/icon:scale-110">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </Link>
+
+                <Link
+                  href="/cart"
+                  title="Shopping Bag"
+                  aria-label={`Shopping bag, ${totalQuantity} items`}
+                  className={iconLinkClass}
+                >
+                  <span className="transition-transform duration-300 group-hover/icon:scale-110">
+                    <BagIcon />
+                  </span>
+                  {totalQuantity > 0 && (
+                    <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C5A880] px-1 text-[9px] font-bold text-[#0A1124] transition-transform duration-300 group-hover/icon:scale-110">
+                      {totalQuantity}
+                    </span>
+                  )}
+                </Link>
+              </>
+            )}
+
+            <div className="mx-1.5 hidden h-6 w-px bg-[#C5A880]/20 sm:block" />
+
+            {authLoading ? (
+              <span className="px-2 text-[10px] tracking-[0.18em] text-[#FBF9F4]/50 uppercase">
+                Checking...
+              </span>
+            ) : user ? (
+              <div
+                ref={accountMenuContainerRef}
+                className="relative flex items-center gap-2.5"
               >
-                {loggingOut ? "Exiting..." : "Logout"}
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setAccountMenuOpen((prev) => !prev);
+                  }}
+                  aria-label="Account menu"
+                  aria-expanded={accountMenuOpen}
+                  className="flex items-center gap-1.5 rounded-full border border-[#C5A880]/50 bg-[#C5A880]/15 py-1 pl-1 pr-2 text-[#C5A880] transition-all duration-300 hover:border-[#C5A880] hover:bg-[#C5A880]/25 focus:outline-none"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#C5A880]/20 text-xs font-bold tracking-wider text-[#C5A880]">
+                    {initials}
+                  </span>
+                  <ChevronDownIcon open={accountMenuOpen} />
+                </button>
+
+                {accountMenuOpen && (
+                  <div className="absolute right-0 top-12 w-56 rounded-md border border-[#C5A880]/30 bg-[#0D162B]/98 py-2 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur-md">
+                    <div className="border-b border-[#C5A880]/15 px-4 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-xs font-semibold text-[#FBF9F4]">
+                          {user.name || "ELORA Member"}
+                        </p>
+                        {isAdmin && (
+                          <span className="rounded-sm bg-[#C5A880]/20 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#C5A880] uppercase">
+                            Admin
+                          </span>
+                        )}
+                      </div>
+                      {user.email && (
+                        <p className="mt-0.5 truncate text-[11px] text-[#FBF9F4]/50">
+                          {user.email}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="py-1">
+                      <Link
+                        href="/profile"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
+                      >
+                        My Profile
+                      </Link>
+                      <Link
+                        href="/orders"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
+                      >
+                        My Orders
+                      </Link>
+                      <Link
+                        href="/wishlist"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="block px-4 py-2 text-xs tracking-wider text-[#FBF9F4]/85 transition-colors hover:bg-[#C5A880]/10 hover:text-[#C5A880]"
+                      >
+                        Saved Wishlist ({wishlistCount})
+                      </Link>
+                    </div>
+
+                    <div className="border-t border-[#C5A880]/15 px-3 pt-2 pb-1">
+                      <button
+                        type="button"
+                        onClick={() => setLogoutConfirmOpen(true)}
+                        disabled={loggingOut}
+                        className="w-full rounded-sm border border-[#C5A880]/45 py-1.5 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {loggingOut ? "Exiting..." : "Logout"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setLogoutConfirmOpen(true)}
+                  disabled={loggingOut}
+                  className="hidden rounded-sm border border-[#C5A880]/50 px-3.5 py-2 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-50 md:inline-block"
+                >
+                  {loggingOut ? "Exiting..." : "Logout"}
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/login"
+                  title="My Account"
+                  aria-label="Login to your account"
+                  className={`${iconLinkClass} sm:hidden`}
+                >
+                  <UserIcon />
+                </Link>
+
+                <Link
+                  href="/login"
+                  className="rounded-sm bg-[#C5A880] px-4 py-2 text-[10px] font-bold tracking-[0.2em] text-[#0A1124] uppercase transition-all duration-300 hover:bg-[#FBF9F4]"
+                >
+                  Login
+                </Link>
+              </div>
+            )}
+
+            {/* Mobile Menu Toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className={`${iconLinkClass} lg:hidden`}
+            >
+              <MenuIcon open={mobileMenuOpen} />
+            </button>
+          </div>
         </div>
-      </div>
+
+        {/* Scroll Progress Hairline */}
+        <div aria-hidden="true" className="h-[1.5px] w-full bg-transparent">
+          <div
+            className="h-full bg-linear-to-r from-[#A88958] via-[#C5A880] to-[#E5CFA8] transition-[width] duration-150 ease-out"
+            style={{ width: `${scrollProgress}%` }}
+          />
+        </div>
+
+        {/* Collapsible Mobile & Tablet Drawer */}
+        <div
+          className={`overflow-hidden border-t border-[#C5A880]/15 bg-[#0D162B] transition-all duration-300 ease-out lg:hidden ${
+            mobileMenuOpen
+              ? "max-h-120 opacity-100"
+              : "max-h-0 border-t-0 opacity-0"
+          }`}
+        >
+          <div className="space-y-4 px-4 py-5 sm:px-6">
+            {!isAdminMode && (
+              <form
+                onSubmit={handleSearch}
+                className="flex items-center rounded-sm border border-[#C5A880]/30 bg-[#0A1124] px-3.5 py-2.5 focus-within:border-[#C5A880]"
+              >
+                <input
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="Search products..."
+                  aria-label="Search products"
+                  className="min-w-0 flex-1 bg-transparent text-xs text-[#FBF9F4] placeholder:text-[#FBF9F4]/40 focus:outline-none"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput("")}
+                    aria-label="Clear search query"
+                    className="ml-1.5 text-[#FBF9F4]/50 transition-colors hover:text-[#C5A880]"
+                  >
+                    <ClearIcon />
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  aria-label="Search"
+                  className="ml-2 text-[#C5A880]"
+                >
+                  <SearchIcon />
+                </button>
+              </form>
+            )}
+
+            <nav
+              aria-label="Mobile navigation"
+              className="flex flex-col divide-y divide-[#C5A880]/10"
+            >
+              {navLinks.map((link) => {
+                const active = isActive(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`py-3 text-xs font-semibold tracking-[0.2em] uppercase transition-colors ${
+                      active
+                        ? "text-[#C5A880]"
+                        : "text-[#FBF9F4]/80 hover:text-[#C5A880]"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {isAdmin && (
+              <Link
+                href={isAdminMode ? "/" : "/admin"}
+                onClick={() => setMobileMenuOpen(false)}
+                className="block rounded-sm border border-[#C5A880]/45 px-4 py-3 text-center text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-colors hover:bg-[#C5A880] hover:text-[#0A1124]"
+              >
+                {isAdminMode ? "Go to User Side" : "Go to Admin Side"}
+              </Link>
+            )}
+
+            {user && (
+              <div className="flex items-center gap-2.5 pt-1 sm:hidden">
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 rounded-sm border border-[#C5A880]/35 py-2.5 text-center text-[10px] font-semibold tracking-[0.2em] text-[#FBF9F4]/90 uppercase transition-colors hover:border-[#C5A880] hover:text-[#C5A880]"
+                >
+                  My Profile
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setLogoutConfirmOpen(true)}
+                  disabled={loggingOut}
+                  className="flex-1 rounded-sm border border-[#C5A880]/50 py-2.5 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-colors hover:bg-[#C5A880] hover:text-[#0A1124] disabled:opacity-50"
+                >
+                  {loggingOut ? "Exiting..." : "Logout"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
       {/* Logout Confirmation Modal */}
       {logoutConfirmOpen && (
         <div
@@ -845,6 +849,6 @@ export default function Navbar() {
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
