@@ -318,7 +318,10 @@ async function HomePageContent() {
       </section>
 
       {/* New Arrivals */}
-      <section className="mx-auto max-w-7xl px-6 py-16 sm:py-20 lg:px-10">
+      <section
+        id="new-arrivals"
+        className="mx-auto max-w-7xl scroll-mt-24 px-6 py-16 sm:py-20 lg:px-10"
+      >
         <div className="mb-9">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#A8895C]">
             Recently added

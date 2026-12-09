@@ -175,7 +175,7 @@ function MenuIcon({ open }: { open: boolean }) {
 }
 
 const QUICK_SEARCH_TAGS = [
-  { label: "New Arrivals", href: "/products?sort=newest" },
+  { label: "New Arrivals", href: "/#new-arrivals" },
   { label: "All Products", href: "/products" },
   { label: "Categories", href: "/categories" },
 ];
@@ -189,6 +189,7 @@ export default function Navbar() {
   const { data: session, status } = useSession();
 
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -249,6 +250,7 @@ export default function Navbar() {
         setSearchOpen(false);
         setAccountMenuOpen(false);
         setMobileMenuOpen(false);
+        setLogoutConfirmOpen(false);
         return;
       }
 
@@ -364,13 +366,13 @@ export default function Navbar() {
         { label: "HOME", href: "/" },
         { label: "SHOP", href: "/products" },
         { label: "CATEGORIES", href: "/categories" },
-        { label: "NEW ARRIVALS", href: "/products?sort=newest" },
+        { label: "NEW ARRIVALS", href: "/#new-arrivals" },
       ];
 
   function isActive(href: string) {
     if (href === "/") return pathname === "/";
     if (href === "/admin") return pathname === "/admin";
-    if (href === "/products?sort=newest") return false;
+    if (href === "/#new-arrivals") return false;
     if (href === "/products") return pathname === "/products";
     return pathname === href || pathname.startsWith(`${href}/`);
   }
@@ -632,7 +634,7 @@ export default function Navbar() {
                   <div className="border-t border-[#C5A880]/15 px-3 pt-2 pb-1">
                     <button
                       type="button"
-                      onClick={handleLogout}
+                      onClick={() => setLogoutConfirmOpen(true)}
                       disabled={loggingOut}
                       className="w-full rounded-sm border border-[#C5A880]/45 py-1.5 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -644,7 +646,7 @@ export default function Navbar() {
 
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => setLogoutConfirmOpen(true)}
                 disabled={loggingOut}
                 className="hidden rounded-sm border border-[#C5A880]/50 px-3.5 py-2 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-all duration-300 hover:bg-[#C5A880] hover:text-[#0A1124] disabled:cursor-not-allowed disabled:opacity-50 md:inline-block"
               >
@@ -778,7 +780,7 @@ export default function Navbar() {
               </Link>
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => setLogoutConfirmOpen(true)}
                 disabled={loggingOut}
                 className="flex-1 rounded-sm border border-[#C5A880]/50 py-2.5 text-[10px] font-semibold tracking-[0.2em] text-[#C5A880] uppercase transition-colors hover:bg-[#C5A880] hover:text-[#0A1124] disabled:opacity-50"
               >
@@ -788,6 +790,61 @@ export default function Navbar() {
           )}
         </div>
       </div>
+      {/* Logout Confirmation Modal */}
+      {logoutConfirmOpen && (
+        <div
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm"
+          onClick={() => {
+            if (!loggingOut) setLogoutConfirmOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-modal-title"
+            className="w-full max-w-md rounded-2xl border border-[#C5A880]/30 bg-[#0D162B] p-7 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-[#C5A880]/30 bg-[#C5A880]/10 text-xl text-[#C5A880]">
+              !
+            </div>
+
+            <h2
+              id="logout-modal-title"
+              className="text-xl font-semibold text-[#FBF9F4]"
+            >
+              Confirm Logout
+            </h2>
+
+            <p className="mt-3 text-sm leading-6 text-[#FBF9F4]/60">
+              Are you sure you want to log out of your ELORA account?
+            </p>
+
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => setLogoutConfirmOpen(false)}
+                className="rounded-sm border border-[#C5A880]/40 px-5 py-3 text-xs font-semibold tracking-wider text-[#FBF9F4] transition hover:bg-white/5 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={async () => {
+                  setLogoutConfirmOpen(false);
+                  await handleLogout();
+                }}
+                className="rounded-sm bg-[#C5A880] px-5 py-3 text-xs font-bold tracking-wider text-[#0A1124] transition hover:bg-[#D7C29E] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {loggingOut ? "Logging Out..." : "Continue Logout"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

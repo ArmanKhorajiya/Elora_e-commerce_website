@@ -30,6 +30,16 @@ export default function ProductCard({ product }: ProductCardProps) {
     product.compareAtPrice !== undefined &&
     product.compareAtPrice > product.price;
 
+  const discountPercentage = hasDiscount
+    ? Number(
+        (
+          ((product.compareAtPrice! - product.price) /
+            product.compareAtPrice!) *
+          100
+        ).toFixed(2),
+      )
+    : 0;
+
   const formattedPrice = new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
@@ -64,7 +74,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="relative flex h-60 items-center justify-center bg-gray-800">
             {hasDiscount && (
               <span className="absolute left-3 top-3 z-10 rounded-full bg-red-950 px-3 py-1 text-xs font-semibold text-red-400">
-                Sale
+                {`Sale ${discountPercentage.toFixed(2)}% OFF`}
               </span>
             )}
 
