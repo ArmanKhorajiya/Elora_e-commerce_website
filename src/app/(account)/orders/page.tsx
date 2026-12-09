@@ -572,21 +572,44 @@ export default function OrdersPage() {
                           className="border-b border-zinc-800 pb-4 last:border-0 last:pb-0"
                         >
                           <div className="flex items-center justify-between gap-4">
-                            <div className="min-w-0">
-                              <p className="truncate font-medium">
-                                {item.name}
-                              </p>
+                            <div className="flex min-w-0 items-center gap-4">
+                              <Link
+                                href={`/products/${productId}`}
+                                className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-zinc-700 bg-white transition hover:opacity-80"
+                                title={`View ${item.name}`}
+                              >
+                                {item.image ? (
+                                  <img
+                                    src={item.image}
+                                    alt={item.name}
+                                    className="h-full w-full object-contain p-1"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center bg-zinc-800 text-xs text-zinc-400">
+                                    No Image
+                                  </div>
+                                )}
+                              </Link>
 
-                              {item.variant && (
-                                <p className="mt-1 text-sm text-indigo-300">
-                                  Variant: {item.variant}
+                              <div className="min-w-0">
+                                <Link
+                                  href={`/products/${productId}`}
+                                  className="block truncate font-medium transition hover:text-indigo-400"
+                                >
+                                  {item.name}
+                                </Link>
+
+                                {item.variant && (
+                                  <p className="mt-1 text-sm text-indigo-300">
+                                    Variant: {item.variant}
+                                  </p>
+                                )}
+
+                                <p className="mt-1 text-sm text-zinc-400">
+                                  ₹{item.price.toLocaleString("en-IN")} ×{" "}
+                                  {item.quantity}
                                 </p>
-                              )}
-
-                              <p className="mt-1 text-sm text-zinc-400">
-                                ₹{item.price.toLocaleString("en-IN")} ×{" "}
-                                {item.quantity}
-                              </p>
+                              </div>
                             </div>
 
                             <p className="shrink-0 font-medium">

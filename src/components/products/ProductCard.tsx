@@ -23,6 +23,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const { data: session } = useSession();
 
   const isAdmin = session?.user?.role === "admin";
+  const isLoggedIn = Boolean(session?.user);
   const wishlisted = isWishlisted(product._id);
   const productVariants = product.variants?.filter(Boolean) || [];
 
@@ -140,7 +141,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
       </Link>
 
-      {isAdmin && (
+      {isLoggedIn && (
         <div className="space-y-3 border-t border-gray-800 bg-gray-950 p-5">
           {productVariants.length > 0 && (
             <div>
@@ -177,7 +178,9 @@ export default function ProductCard({ product }: ProductCardProps) {
             </p>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div
+            className={`grid ${isAdmin ? "grid-cols-2" : "grid-cols-1"} gap-2`}
+          >
             <button
               type="button"
               onClick={handleAddToCart}
@@ -187,12 +190,14 @@ export default function ProductCard({ product }: ProductCardProps) {
               {product.stock < 1 ? "Out of Stock" : "Add to Cart"}
             </button>
 
-            <Link
-              href={`/admin/products/${product._id}/edit`}
-              className="rounded-lg border border-gray-600 px-3 py-2.5 text-center text-xs font-semibold text-gray-200 transition hover:border-indigo-400 hover:text-indigo-400"
-            >
-              Manage Product
-            </Link>
+            {isAdmin && (
+              <Link
+                href={`/admin/products/${product._id}/edit`}
+                className="rounded-lg border border-gray-600 px-3 py-2.5 text-center text-xs font-semibold text-gray-200 transition hover:border-indigo-400 hover:text-indigo-400"
+              >
+                Manage Product
+              </Link>
+            )}
           </div>
 
           {addedToCart && (

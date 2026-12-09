@@ -17,6 +17,7 @@ type AdminOrder = {
     email: string;
   } | null;
   items: {
+    product: mongoose.Types.ObjectId;
     name: string;
     variant?: string;
     price: number;
@@ -228,38 +229,22 @@ export default async function AdminOrderDetailsPage({ params }: PageProps) {
 
           <div className="space-y-5">
             {order.items.map((item, index) => (
-              <div
-                key={`${order._id.toString()}-${index}`}
-                className="flex flex-wrap items-center gap-4 border-b border-gray-800 pb-5 last:border-0 last:pb-0"
-              >
-                {item.image ? (
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="h-20 w-20 rounded-lg border border-gray-700 bg-white object-contain"
-                  />
-                ) : (
-                  <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-xs text-gray-500">
-                    No Image
-                  </div>
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/products/${item.product.toString()}`}
+                  className="font-medium transition hover:text-indigo-400"
+                >
+                  {item.name}
+                </Link>
+
+                {item.variant && (
+                  <p className="mt-1 text-sm text-indigo-300">
+                    Variant: {item.variant}
+                  </p>
                 )}
 
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-medium">{item.name}</h3>
-
-                  {item.variant && (
-                    <p className="mt-1 text-sm text-indigo-300">
-                      Variant: {item.variant}
-                    </p>
-                  )}
-
-                  <p className="mt-1 text-sm text-gray-400">
-                    {formatPrice(item.price)} × {item.quantity}
-                  </p>
-                </div>
-
-                <p className="font-semibold">
-                  {formatPrice(item.price * item.quantity)}
+                <p className="mt-1 text-sm text-gray-400">
+                  {formatPrice(item.price)} × {item.quantity}
                 </p>
               </div>
             ))}
