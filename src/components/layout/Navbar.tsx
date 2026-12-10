@@ -362,9 +362,10 @@ export default function Navbar() {
   const navLinks = isAdminMode
     ? [
         { label: "DASHBOARD", href: "/admin" },
-        { label: "MANAGE PRODUCTS", href: "/admin/products" },
-        { label: "MANAGE ORDERS", href: "/admin/orders" },
-        { label: "MANAGE USERS", href: "/admin/users" },
+        { label: "PRODUCTS", href: "/admin/products" },
+        { label: "ORDERS", href: "/admin/orders" },
+        { label: "USERS", href: "/admin/users" },
+        { label: "REVIEWS", href: "/admin/reviews" },
         { label: "ANALYTICS", href: "/admin/analytics" },
       ]
     : [

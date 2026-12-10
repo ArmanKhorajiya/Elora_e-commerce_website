@@ -12,6 +12,13 @@ const adminSections = [
     action: "View Products",
   },
   {
+    title: "Manage Reviews",
+    description:
+      "View customer reviews, monitor product ratings, and manage feedback.",
+    href: "/admin/reviews",
+    action: "View Reviews",
+  },
+  {
     title: "Manage Users",
     description: "View and search registered user accounts.",
     href: "/admin/users",
